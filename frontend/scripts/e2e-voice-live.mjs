@@ -346,14 +346,11 @@ try {
   console.log(
     "PASS: typed questions receive spoken replies, interruption and pause/resume retain conversation, evaluation only on Stop",
   );
+  // The assessed conversation counts towards today's review streak, and survives a reload.
   await page.goto(base + "/app/progress");
-  await page.locator(".voice-practice-report").first().waitFor();
+  await page.locator('.streak-day.is-today:not([data-level="0"])').waitFor();
   await page.reload();
-  await page.locator(".voice-practice-report").first().waitFor();
-  assert.match(
-    await page.locator(".voice-practice-report").first().innerText(),
-    /Technical interview/,
-  );
+  await page.locator('.streak-day.is-today:not([data-level="0"])').waitFor();
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
@@ -415,6 +412,124 @@ try {
     .waitFor();
   console.log(
     "PASS: failed final evaluation keeps the transcript and can be retried",
+  );
+  // Exam preparation asks the exact questions saved from the learner's exam papers first.
+  const target = await page.evaluate(async () => {
+    const { mutate } = await import("/src/local/store.ts");
+    return mutate((ws) => {
+      ws.preferences.language = "en-IN";
+      const course = ws.courses.find(
+        (c) => c.name === "Database Management Systems",
+      );
+      const concept = ws.concepts.filter((c) => c.courseId === course.id)[2];
+      const q = (id, text, year, marks, confirmed = true) => ({
+        id,
+        text,
+        conceptId: concept.id,
+        confidence: confirmed ? 1 : 0.4,
+        confirmed,
+        year,
+        marks,
+        source: `DBMS end-sem ${year}`,
+      });
+      ws.questions.push(
+        q(
+          "pq-old",
+          "Q2 (a) Explain normalisation up to 3NF with an example.",
+          2024,
+          10,
+        ),
+        q("pq-new", "Define functional dependency.", 2025, 5),
+        q("pq-guess", "An unconfirmed suggestion.", 2025, 5, false),
+      );
+      return { id: concept.id, label: concept.label };
+    });
+  });
+  const paperOrder = [
+    "Define functional dependency.",
+    "Q2 (a) Explain normalisation up to 3NF with an example.",
+  ];
+  async function practise(url, category) {
+    await page.goto(base + url);
+    if (category)
+      await page
+        .locator(`input[name="voice-category"][value="${category}"]`)
+        .check();
+    if (!url.includes("concepts=")) {
+      await page
+        .getByLabel("Uploaded subject", { exact: true })
+        .selectOption({ label: "Database Management Systems" });
+      const boxes = page.locator(".voice-topic-options label");
+      for (let i = 0; i < (await boxes.count()); i++)
+        await boxes
+          .nth(i)
+          .locator("input")
+          .setChecked(
+            (await boxes.nth(i).innerText()).startsWith(target.label),
+          );
+    }
+    await page
+      .getByRole("button", { name: "Begin practice", exact: true })
+      .click();
+    await page
+      .getByRole("checkbox", { name: /I allow my selected notes/ })
+      .check();
+    await start();
+    const sent = lastContext;
+    await page
+      .getByRole("button", { name: "Stop conversation", exact: true })
+      .click();
+    await page
+      .getByRole("heading", { name: "Your conversation results", exact: true })
+      .waitFor();
+    return sent;
+  }
+  await page.goto(base + "/app/voice");
+  await page.locator('input[name="voice-category"][value="exam"]').check();
+  await page
+    .getByLabel("Uploaded subject", { exact: true })
+    .selectOption({ label: "Database Management Systems" });
+  const firstTopic = page.locator(".voice-topic-options label").first();
+  const labels = page.locator(".voice-topic-options label");
+  const tagged = [];
+  for (let i = 0; i < (await labels.count()); i++)
+    tagged.push((await labels.nth(i).locator(".voice-paper-tag").count()) > 0);
+  assert.ok(
+    tagged.indexOf(false) === -1 ||
+      !tagged.slice(tagged.indexOf(false)).includes(true),
+    "topics with paper questions are listed first",
+  );
+  const targetTopic = labels.filter({ hasText: target.label });
+  await targetTopic
+    .getByText("2 exam paper questions", { exact: true })
+    .waitFor();
+  assert.ok(
+    await targetTopic.locator("input").isChecked(),
+    "and chosen by default",
+  );
+  let sent = await practise("/app/voice", "exam");
+  assert.equal(sent.category, "exam");
+  assert.equal(sent.topics.length, 1);
+  assert.deepEqual(sent.topics[0].paperQuestions, paperOrder);
+  assert.equal(sent.topics[0].question, paperOrder[0]);
+  assert.equal(sent.question, paperOrder[0]);
+  assert.equal(
+    sent.paperQuestions,
+    undefined,
+    "only topics carry paper questions",
+  );
+  // "Practise aloud" on a particular question starts with that question.
+  sent = await practise(
+    `/app/voice?category=exam&concepts=${target.id}&question=pq-old`,
+  );
+  assert.deepEqual(sent.topics[0].paperQuestions, [...paperOrder].reverse());
+  assert.equal(sent.question, paperOrder[1]);
+  // Other categories are unchanged.
+  sent = await practise("/app/voice", "viva");
+  assert.equal(sent.topics[0].paperQuestions, undefined);
+  assert.ok(!paperOrder.includes(sent.topics[0].question));
+  console.log(
+    "PASS: Exam preparation sends the exact saved paper questions first, newest paper first, and other categories are unchanged",
   );
   await begin(1);
   await page.evaluate(() => {

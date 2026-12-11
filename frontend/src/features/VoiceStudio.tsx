@@ -4,6 +4,7 @@ import {
   VOICE_CATEGORIES,
   voiceLanguage,
   voicePracticeQuestion,
+  VOICE_PAPER_QUESTIONS_MAX,
   type VoiceCategory,
   type VoiceContext,
   type VoicePracticeSession,
@@ -14,6 +15,7 @@ import { commitReview, mutate, useWorkspace } from "../local/store";
 import { useGeminiLive } from "../voice/live";
 import { evaluateConversation } from "../voice/api";
 import { EmptyState, LoadState } from "./common";
+import { paperQuestionCounts, paperQuestionsFor } from "../lib/paperQuestions";
 import { VoicePracticeReport } from "./VoicePracticeReport";
 type Phase = "setup" | "conversation" | "evaluating" | "retry" | "results";
 export function VoiceStudio() {
@@ -52,10 +54,27 @@ export function VoiceStudio() {
   useEffect(() => {
     if (!data || initialized.current) return;
     initialized.current = true;
-    const node = data.concepts.find((c) => c.id === params.get("concept"));
-    if (node) {
-      setCourseId(node.courseId);
-      setSelected([node.id]);
+    const requested = params.get("category");
+    if (VOICE_CATEGORIES.some((c) => c.id === requested))
+      setCategory(requested as VoiceCategory);
+    // ?concept=id or ?concepts=a,b: topics from one subject, as Exam Prep links them.
+    const ids = [
+      ...(params.get("concepts") ?? "").split(","),
+      params.get("concept") ?? "",
+    ];
+    const found = ids
+      .map((id) => data.concepts.find((c) => c.id === id))
+      .filter((c) => !!c);
+    if (found.length) {
+      const course = found[0].courseId;
+      setCourseId(course);
+      setSelected(
+        [
+          ...new Set(
+            found.filter((c) => c.courseId === course).map((c) => c.id),
+          ),
+        ].slice(0, 5),
+      );
     }
   }, [data, params]);
   const language = voiceLanguage(data?.preferences.language ?? "en-IN");
@@ -64,25 +83,51 @@ export function VoiceStudio() {
   )
     .map((t) => data?.concepts.find((c) => c.id === t.conceptId))
     .filter((c) => !!c);
-  const topics = nodes.map((node) => ({
-    conceptId: node.id,
-    title: node.label.slice(0, 100),
-    question: voicePracticeQuestion(
-      node.label,
-      category || practice?.category || "revision",
-      language,
-    ).slice(0, 1000),
-    sourceText: (node.excerpt || node.description).slice(0, 6000),
-    keyIdeas: node.keyIdeas.slice(0, 8).map((k) => k.slice(0, 3000)),
-  }));
+  const activeCategory = category || practice?.category || "revision";
+  // "Practise aloud" on a saved question starts with that exact question.
+  const preferred = data?.questions.find(
+    (q) => q.id === params.get("question") && q.confirmed && q.conceptId,
+  );
+  const topics = nodes.map((node) => {
+    // Exam preparation asks the exact questions saved from the learner's papers first.
+    let paper =
+      activeCategory === "exam" && data
+        ? paperQuestionsFor(data, node.id).map((q) => q.text.slice(0, 1000))
+        : [];
+    if (activeCategory === "exam" && preferred?.conceptId === node.id) {
+      const first = preferred.text.slice(0, 1000);
+      paper = [first, ...paper.filter((t) => t !== first)].slice(
+        0,
+        VOICE_PAPER_QUESTIONS_MAX,
+      );
+    }
+    return {
+      conceptId: node.id,
+      title: node.label.slice(0, 100),
+      question:
+        paper[0] ??
+        voicePracticeQuestion(node.label, activeCategory, language).slice(
+          0,
+          1000,
+        ),
+      sourceText: (node.excerpt || node.description).slice(0, 6000),
+      keyIdeas: node.keyIdeas.slice(0, 8).map((k) => k.slice(0, 3000)),
+      ...(paper.length ? { paperQuestions: paper } : {}),
+    };
+  });
   const context: VoiceContext | null = topics.length
     ? {
-        ...topics[0],
-        category: category || practice?.category || "revision",
+        conceptId: topics[0].conceptId,
+        title: topics[0].title,
+        question: topics[0].question,
+        sourceText: topics[0].sourceText,
+        keyIdeas: topics[0].keyIdeas,
+        category: activeCategory,
         language,
         topics,
       }
     : null;
+  const fromPaper = !!topics[0]?.paperQuestions?.length;
   const busy = preparing || phase === "evaluating" || live.finalizing,
     connecting = ["requesting-permission", "connecting"].includes(live.state);
   useEffect(() => {
@@ -241,9 +286,23 @@ export function VoiceStudio() {
       />
     );
   if (phase === "setup") {
-    const available = data.concepts.filter(
-      (c) => c.courseId === courseId && (c.excerpt || c.description).trim(),
-    );
+    const counts = paperQuestionCounts(data),
+      paperCount = (id: string) =>
+        category === "exam" ? (counts.get(id) ?? 0) : 0;
+    // Exam preparation lists topics with saved paper questions first.
+    const available = data.concepts
+      .filter(
+        (c) => c.courseId === courseId && (c.excerpt || c.description).trim(),
+      )
+      .sort((a, b) => paperCount(b.id) - paperCount(a.id));
+    const coursePaperQuestions = available.reduce(
+        (n, c) => n + paperCount(c.id),
+        0,
+      ),
+      selectedPaperQuestions = selected.reduce(
+        (n, id) => n + Math.min(paperCount(id), VOICE_PAPER_QUESTIONS_MAX),
+        0,
+      );
     return (
       <div className="feature-page voice-studio">
         <header>
@@ -288,6 +347,7 @@ export function VoiceStudio() {
                         c.courseId === e.target.value &&
                         (c.excerpt || c.description).trim(),
                     )
+                    .sort((a, b) => paperCount(b.id) - paperCount(a.id))
                     .slice(0, 3)
                     .map((c) => c.id),
                 );
@@ -321,9 +381,37 @@ export function VoiceStudio() {
                     }
                   />
                   {t.label}
+                  {paperCount(t.id) > 0 && (
+                    <span className="voice-paper-tag">
+                      {paperCount(t.id)} exam paper{" "}
+                      {paperCount(t.id) === 1 ? "question" : "questions"}
+                    </span>
+                  )}
                 </label>
               ))}
             </fieldset>
+          )}
+          {category === "exam" && !!courseId && (
+            <p className="voice-paper-note" role="status">
+              {selectedPaperQuestions ? (
+                <>
+                  Gemini will ask the {selectedPaperQuestions}{" "}
+                  {selectedPaperQuestions === 1 ? "question" : "questions"} from
+                  your exam papers for these topics first, word for word.
+                </>
+              ) : coursePaperQuestions ? (
+                <>
+                  Select the topics marked with exam paper questions to practise
+                  the exact questions from your papers.
+                </>
+              ) : (
+                <>
+                  No saved exam-paper questions for this subject yet.{" "}
+                  <Link to="/app/exams">Check a question paper</Link> in Exam
+                  Prep to practise its exact questions.
+                </>
+              )}
+            </p>
           )}
           <p className="help-text">
             Gemini follows English, Hindi, Kannada, Telugu, Nepali and
@@ -405,13 +493,16 @@ export function VoiceStudio() {
         <span>English · हिन्दी · ಕನ್ನಡ · తెలుగు</span>
       </div>
       <section className="voice-question-card" aria-label="Starting question">
-        <span className="voice-concept-label">Starting question</span>
-        <h2 className="recall-question" lang={language}>
+        <span className="voice-concept-label">
+          {fromPaper ? "From your exam paper" : "Starting question"}
+        </span>
+        <h2 className="recall-question" lang={fromPaper ? undefined : language}>
           {context.question}
         </h2>
         <p>
-          Gemini asks follow-ups and answers your questions during the
-          conversation.
+          {fromPaper
+            ? `Gemini asks the ${topics.reduce((n, t) => n + (t.paperQuestions?.length ?? 0), 0)} questions saved from your exam papers first, word for word, then follows up.`
+            : "Gemini asks follow-ups and answers your questions during the conversation."}
         </p>
       </section>
       <div className="voice-studio-grid">

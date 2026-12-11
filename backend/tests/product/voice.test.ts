@@ -324,4 +324,41 @@ describe("final conversation assessment", () => {
     expect(prompt).toContain("Do not keep repeating");
     expect(prompt).toContain("after Stop");
   });
+  it("asks exam-paper questions word for word, first, only when the learner has them", () => {
+    const topic = {
+      conceptId: context.conceptId,
+      title: context.title,
+      question: "Explain B+ tree node splits with an example.",
+      sourceText: context.sourceText,
+      keyIdeas: context.keyIdeas,
+      paperQuestions: [
+        "Explain B+ tree node splits with an example.",
+        "Why are B+ trees preferred for database indexes?",
+      ],
+    };
+    const exam = { ...context, category: "exam" as const, topics: [topic] };
+    expect(voiceContextSchema.safeParse(exam).success).toBe(true);
+    const prompt = liveInstructions(exam);
+    expect(prompt).toContain("EXAM PAPER QUESTIONS");
+    expect(prompt).toContain("word for word");
+    expect(prompt).toContain("Why are B+ trees preferred for database indexes?");
+    // Other categories and topics without papers keep the original instructions.
+    expect(liveInstructions(context)).not.toContain("EXAM PAPER QUESTIONS");
+    const { paperQuestions: _, ...plain } = topic;
+    expect(
+      liveInstructions({ ...context, category: "exam", topics: [plain] }),
+    ).not.toContain("EXAM PAPER QUESTIONS");
+    // Bounded: at most six questions per topic, each at most 1000 characters, no blanks.
+    for (const paperQuestions of [
+      Array.from({ length: 7 }, (_, i) => `Question ${i}?`),
+      ["x".repeat(1001)],
+      ["   "],
+    ])
+      expect(
+        voiceContextSchema.safeParse({
+          ...exam,
+          topics: [{ ...topic, paperQuestions }],
+        }).success,
+      ).toBe(false);
+  });
 });
