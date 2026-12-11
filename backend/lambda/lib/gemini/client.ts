@@ -36,6 +36,8 @@ export interface GenerateJsonOptions<T> {
   attemptTimeoutMs?: number;
   temperature?: number;
   maxOutputTokens?: number;
+  /** Overrides GEMINI_MODEL for this call (for example a faster speech-to-text model). */
+  model?: string;
 }
 
 const DEFAULT_BUDGET_MS = 20_000;
@@ -69,7 +71,7 @@ async function callOnce<T>(
   opts: GenerateJsonOptions<T>,
   timeoutMs: number,
 ): Promise<T> {
-  const model = modelName();
+  const model = opts.model || modelName();
   // The numeric budget belongs to Gemini 2.5. Newer models can reject it with
   // a generic INVALID_ARGUMENT response, without mentioning thinking at all.
   const withThinkingConfig = sendThinkingConfig && /^gemini-2\.5-/.test(model);
