@@ -1,6 +1,10 @@
 import { GoogleGenAI, Modality, Type, type Schema } from "@google/genai";
 import { z } from "zod";
-import { generateJson, InvalidOutputError } from "../lambda/lib/gemini/client";
+import {
+  generateJson,
+  InvalidOutputError,
+  modelName,
+} from "../lambda/lib/gemini/client";
 import { HttpError } from "../lambda/lib/http";
 import { resourceUrl } from "../lambda/lib/gemini/tutoring";
 import { analyzeExamPaper, type PaperInput } from "./paper";
@@ -479,14 +483,52 @@ Score 0..1 for source-based accuracy, coverage and reasoning. Explain covered id
   });
 }
 
+/** Default speech-to-text model: fast on audio and keeps each word in the speaker's script. */
+export const DEFAULT_TRANSCRIBE_MODEL = "gemini-3-flash-preview";
+
+/**
+ * Speech-to-text has its own model setting. On many Gemini models audio input is
+ * processed slower than real time (a 20-second answer took about 40 seconds), while
+ * the default transcribes the same clip in about 4 seconds. GEMINI_TRANSCRIBE_MODEL
+ * overrides it; set it to the same value as GEMINI_MODEL to use one model everywhere.
+ */
+export function transcriptionModel(): string {
+  return (
+    process.env.GEMINI_TRANSCRIBE_MODEL?.trim() || DEFAULT_TRANSCRIBE_MODEL
+  );
+}
+
 export async function transcribeAudio(
   input: VoiceTranscribeInput,
+): Promise<VoiceTranscription> {
+  const model = transcriptionModel();
+  try {
+    return await transcribeWith(input, model);
+  } catch (error) {
+    // A retired or unavailable speech model must not break recording: use the main model.
+    const fallback = modelName();
+    if (
+      (error as { code?: string })?.code !== "gemini_model_unavailable" ||
+      model === fallback
+    )
+      throw error;
+    console.warn(
+      `[gemini] transcription model ${model} is unavailable; using ${fallback}`,
+    );
+    return transcribeWith(input, fallback);
+  }
+}
+
+function transcribeWith(
+  input: VoiceTranscribeInput,
+  model: string,
 ): Promise<VoiceTranscription> {
   const language = VOICE_LANGUAGES.find(
     (l) => l.code === input.language,
   )!.name;
   return generateJson({
     name: "voiceTranscribe",
+    model,
     budgetMs: 45_000,
     attemptTimeoutMs: 30_000,
     maxOutputTokens: 6000,
