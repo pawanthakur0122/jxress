@@ -172,6 +172,7 @@ export function Settings() {
                 ["hi-IN", "हिन्दी (Hindi)"],
                 ["kn-IN", "ಕನ್ನಡ (Kannada)"],
                 ["te-IN", "తెలుగు (Telugu)"],
+                ["ne-NP", "नेपाली (Nepali)"],
               ].map(([code, label]) => (
                 <option key={code} value={code}>
                   {label}

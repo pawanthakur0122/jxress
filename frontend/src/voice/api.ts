@@ -4,7 +4,9 @@ import { workspaceId } from "../local/identity";
 import {
   isVoiceAssessment,
   isConversationAssessment,
+  isAssistantReply,
   isReviewQuiz,
+  type AssistantReply,
   isVoiceStudyPack,
   type ReviewQuizQuestion,
   isVoiceTranscription,
@@ -224,6 +226,47 @@ export async function requestReviewQuiz(
   if (!isReviewQuiz(data.result))
     throw new VoiceRequestError(
       "Gemini returned unusable quiz questions. Please retry.",
+    );
+  return data.result;
+}
+
+export async function askAssistant(
+  input: {
+    question: string;
+    general: boolean;
+    history: { role: "user" | "assistant"; text: string }[];
+    notes: { conceptId: string; title: string; course: string; text: string }[];
+    memory: {
+      conceptId: string;
+      title: string;
+      course: string;
+      retention: number;
+    }[];
+  },
+  signal: AbortSignal,
+): Promise<AssistantReply> {
+  const data = await request(
+    "assistant",
+    { consent: true, ...input },
+    AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+  );
+  if (!isAssistantReply(data.result))
+    throw new VoiceRequestError("Gemini returned an unusable answer. Please retry.");
+  return data.result;
+}
+
+export async function requestLearnPack(
+  context: VoiceContext,
+  signal: AbortSignal,
+): Promise<VoiceStudyPack> {
+  const data = await request(
+    "learn",
+    { consent: true, context },
+    AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+  );
+  if (!isVoiceStudyPack(data.result) || data.result.practiceQuestions.length < 3)
+    throw new VoiceRequestError(
+      "Gemini returned unusable learning material. Please retry.",
     );
   return data.result;
 }
