@@ -371,7 +371,7 @@ export function GraphView({ graph, selectedId, onSelect, popup }: Props) {
       ctx.textBaseline = "middle";
       ctx.font = `600 10px ${FONT}`;
       const widest = Math.max(...n.lines.map((l) => ctx.measureText(l).width), 1);
-      const fs = Math.min(7.2, (10 * n.r * 1.62) / widest, (n.r * 1.5) / (n.lines.length * 1.18));
+      const fs = Math.min(11 / k, (10 * n.r * 1.62) / widest, (n.r * 1.5) / (n.lines.length * 1.18));
       ctx.font = `600 ${fs}px ${FONT}`;
       ctx.fillStyle = p.hubText;
       const lh = fs * 1.18;
@@ -402,7 +402,7 @@ export function GraphView({ graph, selectedId, onSelect, popup }: Props) {
     // Fill = retention.
     ctx.beginPath();
     ctx.arc(n.x, n.y, n.r, 0, 2 * Math.PI);
-    ctx.fillStyle = p.retention(d.retention);
+    ctx.fillStyle = (d as ConceptNode & { unassessed?: boolean }).unassessed ? p.muted : p.retention(d.retention);
     ctx.fill();
     // Ring = confidence.
     ctx.beginPath();
@@ -524,7 +524,7 @@ export function GraphView({ graph, selectedId, onSelect, popup }: Props) {
     if (!b) return;
     const focus = focusId();
     const h = hoverRef.current;
-    const fs = Math.min(6.4, Math.max(3.1, 11.5 / k));
+    const fs = Math.min(13, Math.max(4, 11 / k));
     const screenPx = fs * k;
     const fade = Math.min(1, Math.max(0, (screenPx - 6.5) / 2.5));
     ctx.textAlign = "center";

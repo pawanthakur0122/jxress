@@ -1,3 +1,4 @@
+import { decay } from "../../../../shared/memory";
 // Pure learning-model functions (CONTRACTS.md section 2). No I/O.
 
 import {
@@ -27,7 +28,7 @@ export function retentionAt(lastReviewed: string, stability: number, now?: Date,
   const days = Math.max(0, (nowMs - reviewedMs) / MS_PER_DAY);
   const s = Number.isFinite(stability) && stability > 0 ? stability : S_MIN;
   const r0 = Number.isFinite(startRetention) ? clamp(startRetention, 0, 1) : 1;
-  return r0 * Math.exp(-days / s);
+  return decay(days, s, r0);
 }
 
 /** Retention a concept starts from after a quiz: 0.15 at a score of 0%, rising to 1 at 80% or better. */

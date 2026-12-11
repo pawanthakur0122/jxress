@@ -1,3 +1,4 @@
+import { decay } from "../../../shared/memory";
 // Exam prep: three additions on top of the learning model.
 //   1. Exam-day forecast  - project each concept's retention forward to the exam date.
 //   2. Past-paper weights - map previous-year questions to concepts ("high-yield").
@@ -12,7 +13,7 @@ const DAY_MS = 86_400_000;
 /** Same curve as the map: R(exam) = R(now) * e^(-days/S). Never projects backwards. */
 export function retentionOnDate(node: Pick<ConceptNode, "retention" | "stability">, examIso: string, now = Date.now()): number {
   const days = Math.max(0, (Date.parse(examIso) - now) / DAY_MS);
-  return node.retention * Math.exp(-days / node.stability);
+  return decay(days, node.stability, node.retention);
 }
 
 /** Last day a review still lands before the concept drops below 50%; null if it is already below. */

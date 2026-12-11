@@ -1,115 +1,195 @@
-# [Your app name]
+# ReCall
 
-**See what you'll still remember on exam day, and what to study first.**
+**Know what you'll still remember on exam day.**
 
-A study app for college students. Upload your notes and it builds a map of every concept, predicts when you'll forget each one, and plans your revision around your actual exam dates and past papers.
+A personal knowledge retention and exam preparation workspace. Import material you have
+already studied, confirm the concepts, see what may fade, and practise retrieving it.
 
-Built for a hackathon on top of the open-source [Synapse](https://github.com/Ojas-Patil26/synapse) project (MIT). Our additions are listed under [What we added](#what-we-added).
+ReCall builds on [Synapse by Ojas Patil](https://github.com/Ojas-Patil26/synapse), under its
+original [MIT license](LICENSE). The inherited graph, guide, cloud ingestion, quizzes,
+self-reviews and exponential memory model are credited to that foundation. The device
+workspace, confirmed local ingestion, shared adaptive review engine, 3D view, time-budgeted
+planning, voice workflows, command navigation, progress and offline shell are additions
+in this repository. Earlier exam-prep prototypes remain available in legacy demo mode.
 
----
+## Start without accounts, keys or billing
 
-## The problem
-
-Before an exam, most students don't know:
-
-- which topics they've already forgotten,
-- which topics actually get asked, and
-- whether they *understand* a topic or only recognise it.
-
-So they re-read everything, or nothing, the night before.
-
-## What it does
-
-| Feature | What you see |
-|---|---|
-| **Notes → concept map** | Upload PDFs, photos or text notes for a course. Each concept becomes a node, linked to the concepts it depends on. |
-| **Forgetting prediction** | Node colour shows how much you still remember (green → red), using a forgetting curve `R = R0 · e^(-t/S)` that adapts to your own reviews. |
-| **Understanding vs memory** | Quizzes set a separate confidence score, drawn as the node outline. "Remembered" and "understood" are tracked apart. |
-| **Exam-day forecast** ⭐ | Set an exam date per course (CIE 1, CIE 2, Mid-sem, End-sem, Lab/Viva). Every concept shows its predicted retention *on that day*, e.g. "9 of 10 concepts will be below 50% on Dec 18". |
-| **Past-paper weighting** ⭐ | Paste previous-year question papers. Each question is matched to concepts; ones asked 2+ times are tagged **High-yield**. Questions your notes don't cover are listed separately. |
-| **Exam plan** ⭐ | One table across all courses, ranked by how much you'll lose by exam day and how often it's asked, with a "review by" date for each concept. |
-| **Teach-back** ⭐ | Explain a concept in your own words. You get a score, feedback, and the key ideas you covered or missed. The result updates your map. |
-
-⭐ = added in this project.
-
-## What we added
-
-| File | Purpose |
-|---|---|
-| `frontend/src/pages/ExamPrep.tsx` | The **Exam prep** page (`/app/exams`): exam dates, past-paper mapping, exam plan, teach-back. |
-| `frontend/src/lib/examPrep.ts` | Pure logic: exam-day projection, review-by dates, priority score, question-to-concept matching, teach-back scoring. |
-| `frontend/src/state/examPrep.ts` | Local store for exam dates, paper hits and teach-back scores. |
-| `frontend/src/components/NodePopup.tsx` | The map popup now shows retention on exam day and the past-paper count. |
-| `frontend/src/styles.css` | Styles for the new page (light and dark mode). |
-
-### How the new features work
-
-**Exam-day forecast.** It extends the existing forgetting curve to the exam date:
-
-```
-R(exam) = R(now) · e^(-days_until_exam / S)
-review_by = now + S · ln(R(now) / 0.5)      // last day before it drops below 50%
-```
-
-**Past-paper matching.** Each concept label is turned into keyword phrases plus an acronym (for example, "Constraint Satisfaction Problems" becomes `constraint satisfaction` and `csp`; "Q-Learning" becomes `qlearning`). A question counts toward a concept when all words of one of its phrases appear in it. This runs entirely in the browser, with no AI call.
-
-**Priority.**
-
-```
-priority = (1 − R(exam)) · (1 + 0.5 · min(past_paper_hits, 4))
-```
-
-**Teach-back (mocked).** The score is 70% coverage of key terms taken from the concept's explanation, 15% length, and 15% for including an example or a "because". A score of 70% or more saves as "Got it"; anything lower saves as "Still shaky".
-
-## Quick start (demo mode, no backend or keys)
-
-Requires Node 20+.
+Requires **Node.js 22.12+** (Node 24 recommended), npm, and a modern browser. Linux supported.
 
 ```bash
-cd frontend
-npm install
+npm run setup
 npm run dev
 ```
 
-Open http://localhost:5173. Sign in with any email and password; demo mode accepts anything.
+Open **http://127.0.0.1:5173**. Choose **Start building your knowledge map**, then
+**Continue on this device**. Pick a goal and add notes. Nothing calls AWS or an AI service.
 
-### 60-second demo
-
-1. Open **Exam prep** in the top bar.
-2. On each course card, click **1 week**, then **Use sample paper**, then **Map questions to concepts**.
-3. Read the forecast line ("X of N concepts will be below 50%…") and the **High-yield** tags in the exam plan.
-4. Click **Teach back** on the top row, write 3–4 sentences, and click **Score my explanation**, then **Save result to my map**.
-5. Go to **Home** and click that concept: its colour and its exam-day retention have changed.
-
-## Running with the real backend
-
-The backend (AWS Lambda, MongoDB Atlas, TimescaleDB, Gemini) is unchanged from Synapse. See [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRACTS.md](CONTRACTS.md), and copy `.env.example` to `.env`.
+For the sample workspace:
 
 ```bash
-cd backend && npm install
-npm run migrate
-npm run dev        # API on http://localhost:3001
+npm run demo
 ```
 
-## Current limitations
+Choose **Explore interactive demo**. It contains four fictional courses, 16 concepts,
+source notes, historical review events, a near-term examination and past-paper questions.
+**Settings → Reset sample workspace** restores it. Personal material is stored separately.
 
-- **Mocked scoring.** Teach-back scoring is keyword-based. To use a real model, replace `scoreTeachBack()` in `lib/examPrep.ts` with a Gemini or Bedrock call that returns the same `{ score, covered, missing, feedback }` shape.
-- **Browser-only storage.** Exam dates, paper mappings and teach-back scores are saved in `localStorage`, not on the server.
-- **Text-only papers.** Past papers must be pasted as text; PDF or photo upload is not wired in yet.
+`npm run setup` installs project dependencies only. It does not install OS packages,
+provision infrastructure, enable billing or download model weights.
 
-## Roadmap
+## What works
 
-- [ ] Daily review planner: schedule each concept a day before it would drop below 50%, within a daily time budget
-- [ ] Real AI teach-back scoring, including voice input
-- [ ] Past-paper PDF/photo upload through the existing OCR pipeline
-- [ ] Lab/viva prep: rapid viva questions and "predict the output" drills
-- [ ] Syllabus coverage: highlight syllabus topics missing from your notes
-- [ ] WhatsApp/email reminders before a concept fades
+| Workflow | Behavior |
+| --- | --- |
+| Import and confirm | Paste notes, create a concept manually, or import TXT/MD/PDF/PNG/JPG. PDF.js extracts text; optional Tesseract workers read images/scanned pages. Edit titles, descriptions and suggested relationships before saving. |
+| Source provenance | Every confirmed concept retains its source, excerpt, and page where available. Edit concepts without overwriting original notes. Delete a source and its derived concepts with confirmation. |
+| Knowledge map | Lazy-loaded Three.js view with rotation/zoom/pan, selection and camera reset; 2D and structured list alternatives; title/course/exam/risk filters; accessible concept selector. |
+| Memory | One exponential prediction implementation in `shared/memory.ts`. Committed review evidence adapts per-concept stability. Reading notes does not establish recall. Understanding remains separate. |
+| Exam intelligence | Multiple examinations with date/time, courses and syllabus; date-responsive forecasts; a successful-recall scenario based on the actual time-budgeted plan. |
+| Past papers | Text/PDF/image import, TF-IDF/title/acronym matching, year and marks, correctable mappings and potential coverage gaps. Historical counts use confirmed matches only. |
+| Revision plan | Explicit ranking weights, reasons, 3–90 minute time budgets, and priorities that regenerate after reviews. No invented probability of a future exam question. |
+| Active recall | Typed recall, Echo voice recall, teach-back, viva, interview and source-based multiple choice. Hint/reveal use changes memory evidence. Inspect feedback before committing; duplicate review IDs are applied once. |
+| Voice capture | Consent-based browser recognition, editable transcripts, local draft and capture inbox, source-backed preview, confirmed saves and typed fallback. Raw audio is not retained. |
+| Navigation | Collapsible desktop sidebar, mobile bottom navigation/menu, global capture dialog, Ctrl/Cmd+K command palette and a validated command registry. No always-listening microphone or arbitrary execution. |
+| Progress | Actual committed assessments, time spent, review activity, course evidence, repeated difficulties and predicted-versus-observed diagnostics when enough events exist. Estimates and observations are labeled separately. |
+| Memory Rescue | In-app recommendations and snooze. Optional browser digests while the application is open, with quiet hours, daily deduplication and an off switch. |
+| Offline | Production PWA shell; IndexedDB sources, captures, concepts, examinations and reviews work locally. No cloud synchronization is claimed. |
+| Optional providers | Server-side Gemini/local-model interfaces with validated structured output, caching, deduplication, request caps, timeout/cancellation and deterministic fallback. No automatic provider switching or paid activation. |
 
-## Tech stack
+## Architecture
 
-React 18, Vite and TypeScript · react-force-graph · AWS Lambda / API Gateway / Cognito / S3 / Textract · MongoDB Atlas · TimescaleDB · Gemini
+```mermaid
+flowchart LR
+  UI[React + TypeScript workspace] --> Store[Atomic IndexedDB adapter]
+  Store --> Notes[Sources and confirmed concepts]
+  Store --> History[Review evidence and examinations]
+  UI --> Engine[Shared memory and intelligence modules]
+  UI --> Graph[Lazy 3D / 2D / list views]
+  UI --> Speech[Browser speech + typed fallback]
+  UI -. explicit consent .-> AI[Optional loopback intelligence server]
+  AI --> Fallback[Deterministic provider]
+  AI -. configured explicitly .-> Gemini[Gemini free-tier project]
+  AI -. optional .-> Local[Locally managed model]
+  Cloud[Inherited cloud mode] --> Existing[AWS / MongoDB / TimescaleDB adapters]
+```
 
-## Credits and license
+The local workspace is a **single browser profile**, not multi-user authentication.
+IndexedDB read/write transactions commit review history and concept state together.
+Personal and sample workspaces use different document keys. Local data stays on this
+device and is not encrypted against another person using the same browser profile.
 
-Based on [Synapse](https://github.com/Ojas-Patil26/synapse) by Ojas Patil, used under the MIT License. The original license is kept in [LICENSE](LICENSE). Our additions are also MIT-licensed.
+See [architecture and data policies](docs/ARCHITECTURE.md), [audit and milestones](docs/IMPLEMENTATION.md),
+and [the inherited cloud architecture](ARCHITECTURE.md).
+
+## Commands
+
+```bash
+npm run dev              # ReCall device mode
+npm run demo             # device mode entry, including sample workspace
+npm test                 # shared model, storage, providers and inherited backend tests
+npm run test:product     # real browser journeys; starts its own isolated dev server
+npm run test:demo        # inherited fixture regression; isolated legacy-mode server
+npm run test:offline     # production build + service-worker offline checks
+npm run build            # TypeScript + production frontend
+npm run preview          # serve the production build locally
+npm run dev:ai           # optional intelligence server on 127.0.0.1:4050
+npm run typecheck        # frontend and backend checks
+```
+
+Browser checks require Playwright Chromium. If it is not already installed:
+
+```bash
+cd frontend
+npx playwright install chromium
+```
+
+This downloads a browser to the user cache. Do not use `--with-deps` without reviewing
+and authorizing any OS package installation. See [verification](docs/VERIFICATION.md)
+for executed results and the hardware-dependent manual checklist.
+
+## Environment
+
+**Required for device mode: none.** Optional frontend settings are in
+[`frontend/.env.example`](frontend/.env.example). `VITE_APP_MODE` selects `local` (default),
+`demo` (inherited fixtures), or `cloud` (inherited authenticated API).
+
+Optional intelligence configuration is server-only, in the root `.env`:
+
+```dotenv
+AI_PROVIDER=deterministic
+AI_DAILY_LIMIT=25
+# Gemini is optional and requires a manually verified free-tier project with billing disabled:
+GEMINI_FREE_TIER_ACK=false
+GEMINI_API_KEY=
+GEMINI_MODEL=
+# Or a model you already installed and run locally:
+LOCAL_MODEL=
+LOCAL_MODEL_URL=http://127.0.0.1:11434
+AI_PORT=4050
+```
+
+To use Gemini, manually check the current [pricing](https://ai.google.dev/gemini-api/docs/pricing),
+[project limits](https://ai.google.dev/gemini-api/docs/rate-limits),
+[supported models](https://ai.google.dev/gemini-api/docs/models) and
+[data terms](https://ai.google.dev/gemini-api/terms). Models and limits change; no model
+identifier is assumed by this adapter. Set `AI_PROVIDER=gemini`, a currently free model,
+your server key, and `GEMINI_FREE_TIER_ACK=true` **only for a project without paid billing**.
+Then explicitly opt in through Settings. Free-tier processing may be used to improve
+Google's products. Quota errors fall back; they do not activate a paid service.
+
+For a locally managed text model, use `AI_PROVIDER=local-model` and `LOCAL_MODEL`.
+The adapter accepts a loopback Ollama-compatible endpoint. No models are installed or
+downloaded automatically. This is an optional text-evaluation provider, not Whisper
+transcription. Browser recognition and typing are the implemented transcription choices.
+
+No `VITE_` variable may contain an API secret. No API credentials are bundled.
+
+## Optional inherited cloud path
+
+Device mode does not need a database. To explicitly use the existing cloud integrations,
+set `VITE_APP_MODE=cloud` and configure `VITE_API_BASE_URL`, Cognito user pool/client IDs,
+and the server credentials in `.env.example`. The inherited handlers use MongoDB and
+TimescaleDB; migration and seed scripts are unchanged in purpose.
+
+```bash
+npm --prefix backend run migrate
+npm --prefix backend run dev
+```
+
+These commands require manually configured databases/cloud services. The development
+HTTP adapter is loopback-only and is **not a production authentication server**. Production
+cloud authorization relies on API Gateway/Cognito. Existing Serverless deployment can
+create billable resources; it is not part of the zero-cost setup and is never run automatically.
+
+## Production and free static hosting
+
+```bash
+npm run build
+npm run preview
+```
+
+Deploy `frontend/dist` to a static host with an SPA rewrite to `/index.html` and HTTPS.
+The device application needs no hosted backend. Free-plan candidates and routing details
+are in [deployment guidance](docs/DEPLOYMENT.md); verify the host's current usage limits
+before deployment. No hosting account or cloud resource was created by this implementation.
+
+## Limits and privacy
+
+- The memory curve and ranking weights are transparent product assumptions, not scientific
+  validation or exam-score guarantees. New concepts begin unassessed with assumed stability.
+- Local phrase scoring cannot establish semantic correctness or reliably detect misconceptions.
+  It flags uncertain wording and supports learner correction. Enhanced providers are optional.
+- Sources are capped at 10 MB per file, five files per import, 50 PDF pages and 150,000 extracted
+  characters. Image OCR needs an explicit engine/language download and can struggle with handwriting.
+- A combined multi-file import retains the original filenames and page references; separate
+  imports give cleaner per-document provenance. Complex question layouts may need text correction.
+- Browser recognition can use an external speech service and may need internet. Voice support
+  depends on the browser, accent/language engine and permission. Typed workflows remain available.
+- No local Whisper service, background Web Push, WhatsApp integration, institutional accounts,
+  multi-device sync, or secure hosted local-workspace authentication is claimed.
+- Browser storage can be evicted. Export important sources/review data from Settings. The export
+  is a portable JSON data file; automatic backup restore is not implemented.
+- Syllabus text records the intended scope; it does not automatically prove full syllabus coverage.
+  Paper gaps are suggestions requiring learner verification.
+
+Read the in-app Privacy page and [demonstration guide](docs/DEMO.md).

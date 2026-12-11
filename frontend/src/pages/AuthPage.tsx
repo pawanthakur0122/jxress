@@ -1,12 +1,18 @@
+import { DeviceEntry } from "../features/DeviceEntry";
+import { USE_LOCAL } from "../config";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { USE_FIXTURES } from "../api";
 import { AuthError } from "../auth";
 import { Brand } from "../components/Brand";
+import { DemoButton } from "../components/DemoButton";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useSession } from "../state/session";
 
 export function AuthPage({ mode }: { mode: "login" | "signup" }) {
+  return USE_LOCAL ? <DeviceEntry /> : <CloudAuthPage mode={mode} />;
+}
+function CloudAuthPage({ mode }: { mode: "login" | "signup" }) {
   const { session, loading, signIn, signUp } = useSession();
   const navigate = useNavigate();
   const notice = ((useLocation().state ?? {}) as { notice?: string }).notice;
@@ -53,9 +59,17 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
         </div>
       </header>
       <form className="auth-card" onSubmit={onSubmit} noValidate>
-        <h1>{title}</h1>
+        <p className="recall-section-index">YOUR LEARNING, CONTINUED</p>
+        <h1>{isLogin ? "Welcome back." : "A fresh start."}</h1>
+        <p className="auth-intro">{isLogin ? "A little more remembered, every day." : "Make a little room for what you learn."}</p>
         {notice && <p className="note note-info">{notice}</p>}
-        {USE_FIXTURES && <p className="note note-info">Demo mode: any email and password will work.</p>}
+        {USE_FIXTURES && (
+          <>
+            <p className="note note-info">Take a look around with a sample workspace.</p>
+            <DemoButton className="btn btn-primary btn-block" />
+            <p className="auth-switch">Or continue with your email.</p>
+          </>
+        )}
         <label className="field">
           <span>Email</span>
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -85,7 +99,7 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
         <p className="auth-switch">
           {isLogin ? (
             <>
-              New to Synapse? <Link to="/signup">Sign up</Link>
+              New to ReCall? <Link to="/signup">Sign up</Link>
             </>
           ) : (
             <>

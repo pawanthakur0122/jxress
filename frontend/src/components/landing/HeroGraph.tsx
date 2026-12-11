@@ -1,6 +1,6 @@
 // The landing page's live graph. Concepts drift, fade from green to red along a forgetting
 // curve while you watch, and clicking one reviews it: it turns green again and, as in the app,
-// fades more slowly next time. Hovering a concept shows what Synapse knows about it.
+// fades more slowly next time. Hovering a concept shows what ReCall knows about it.
 // Colors come from the active palette, so it follows light and dark mode. With
 // prefers-reduced-motion nothing drifts or fades on its own, but hover and click still work.
 import { useEffect, useRef, useState } from "react";

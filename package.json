@@ -1,0 +1,21 @@
+{
+  "name": "recall",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "setup": "npm --prefix frontend ci && npm --prefix backend ci",
+    "dev": "npm --prefix frontend run dev -- --host 127.0.0.1",
+    "demo": "npm --prefix frontend run demo",
+    "demo:legacy": "npm --prefix frontend run demo:legacy",
+    "test": "npm --prefix backend test",
+    "test:product": "npm --prefix frontend run test:product",
+    "test:demo": "npm --prefix frontend run test:demo",
+    "test:offline": "npm --prefix frontend run test:offline",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview -- --host 127.0.0.1",
+    "typecheck": "npm --prefix frontend run typecheck && npm --prefix backend run typecheck",
+    "dev:ai": "npm --prefix backend run dev:ai"
+  }
+}

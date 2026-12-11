@@ -89,7 +89,7 @@ void main() {
   vec3 tileCol = uDark > 0.5 ? solidDark : creamTile;
   vec3 dotCol  = uDark > 0.5 ? dotBlueDark : dotBlueLight;
 
-  // Occasional subtle Neon Rose tint on select shifting cells (keeps Synapse identity)
+  // Occasional subtle Neon Rose tint on select shifting cells (keeps ReCall identity)
   float rosePick = smoothstep(0.76, 0.92, vnoise(cell * 0.37 + vec2(3.1, t * 0.25)));
   if (uDark > 0.5) {
     dotCol = mix(dotCol, dotRoseDark, rosePick * 0.65);

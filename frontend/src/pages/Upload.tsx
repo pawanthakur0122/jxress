@@ -2,7 +2,7 @@
 // poll GET /courses/:courseId every 2 s -> Home on "ready". Copy is verbatim from COPY.md.
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, ApiRequestError, contentTypeOf, uploadFile } from "../api";
+import { api, ApiRequestError, contentTypeOf, uploadFile, USE_FIXTURES } from "../api";
 import { ALLOWED_UPLOAD_TYPES, MAX_FILES_PER_COURSE, MAX_UPLOAD_BYTES } from "../contracts";
 import { MAX_SEMESTER_LENGTH } from "../contracts";
 import { semesterOptions } from "../lib/semester";
@@ -112,7 +112,12 @@ export function Upload() {
   return (
     <div className="page narrow">
       <h1>{hasCourses ? "Upload a course" : "Upload your first course"}</h1>
-      {!hasCourses && <p className="lede">Add your notes and Synapse will build the concept map. Typed or handwritten, PDF or photo.</p>}
+      {USE_FIXTURES && (
+        <p className="note note-info">
+          Demo uploads use a sample concept map. Your files stay in this browser.
+        </p>
+      )}
+      {!hasCourses && <p className="lede">Add your notes and ReCall will build the concept map. Typed or handwritten, PDF or photo.</p>}
 
       {phase.name === "processing" ? (
         <div className="processing" role="status">
@@ -122,6 +127,20 @@ export function Upload() {
         </div>
       ) : (
         <form className="upload-form" onSubmit={onSubmit} noValidate>
+          {USE_FIXTURES && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => {
+                setName("Demo study course");
+                setFiles([new File(["Sample notes for the demo concept map."], "demo-notes.txt", { type: "text/plain" })]);
+                setErrors({});
+              }}
+            >
+              Use sample notes
+            </button>
+          )}
           <label className="field">
             <span>Course name</span>
             <input

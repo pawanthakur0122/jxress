@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { ApiRequestError } from "../api";
 import { GraphView } from "../components/GraphView";
 import { NodeGlyph } from "../components/NodeGlyph";
@@ -81,6 +81,10 @@ export function Home() {
 
   return (
     <div className="home">
+      <header className="home-heading">
+        <div><p className="recall-section-index">YOUR WORKSPACE</p><h1>Your learning.</h1><p>A little review today. A little more remembered tomorrow.</p></div>
+        <Link className="btn" to="/app/upload"><span aria-hidden="true">＋</span> Add notes</Link>
+      </header>
       <div className="home-bar">
         <div className="home-summary" aria-live="polite">
           {graph && (
@@ -123,7 +127,9 @@ export function Home() {
 
       {reviewNext.length > 0 && (
         <aside className="review-next" aria-label="Review next">
+          <p className="recall-section-index">A GOOD PLACE TO START</p>
           <h2>Review next</h2>
+          <p className="review-description">Give these ideas another moment.</p>
           <ol>
             {reviewNext.map((e) => (
               <li key={e.conceptId}>

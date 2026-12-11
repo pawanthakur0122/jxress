@@ -31,7 +31,7 @@ function verdict(retention: number, level: ConfidenceLevel): { title: string; bo
       : { title: "Fading and never tested", body: "It is slipping and you have not checked your understanding yet. Start with the key points, then quiz yourself." };
   }
   if (fresh && (level === "high" || level === "medium"))
-    return { title: "Remembered and understood", body: "Nothing to do here. Synapse will tell you when it starts to slip." };
+    return { title: "Remembered and understood", body: "Nothing to do here. ReCall will tell you when it starts to slip." };
   if (fresh) return { title: "Remembered, not understood", body: "It is fresh in your mind, but the quiz says it has not clicked. Re-read the explanation instead of just rereading notes." };
   if (level === "high" || level === "medium") return { title: "Understood, but fading", body: "You grasped it once. A quick review should bring it right back." };
   return { title: "Fading and shaky", body: "This is the top priority: it is both slipping and not well understood." };

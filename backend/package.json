@@ -1,5 +1,5 @@
 {
-  "name": "synapse-backend",
+  "name": "recall-backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
     "test": "vitest run",
     "dev": "tsx --env-file=../.env local-server.ts",
     "migrate": "tsx --env-file=../.env ../scripts/migrate.ts",
-    "seed": "tsx --env-file=../.env ../scripts/seed.ts"
+    "seed": "tsx --env-file=../.env ../scripts/seed.ts",
+    "dev:ai": "tsx --env-file-if-exists=../.env product-server.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1169.0",
@@ -18,15 +19,21 @@
     "@aws-sdk/client-textract": "^3.700.0",
     "@aws-sdk/s3-request-presigner": "^3.700.0",
     "@google/genai": "^1.0.0",
-    "mongodb": "^6.10.0",
-    "pg": "^8.13.0"
+    "mongodb": "^7.10.0",
+    "pg": "^8.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145",
-    "@types/node": "^20.17.0",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.11.10",
+    "fake-indexeddb": "^6.2.9",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

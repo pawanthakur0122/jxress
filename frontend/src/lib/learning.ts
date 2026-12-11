@@ -1,3 +1,4 @@
+import { decay } from "../../../shared/memory";
 // Learning-model math from CONTRACTS.md section 2. Used by the fixture API and for
 // small client-side derivations (predicted forget date after a live node update).
 import {
@@ -22,7 +23,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** R = R0 * e^(-t/S): R0 is the retention the last review left the concept at (1 unless it was lowered). */
 export function retentionAt(lastReviewed: string, stability: number, now: number = Date.now(), startRetention = 1): number {
   const t = Math.max(0, (now - Date.parse(lastReviewed)) / DAY_MS);
-  return clamp(startRetention, 0, 1) * Math.exp(-t / stability);
+  return decay(t, stability, clamp(startRetention, 0, 1));
 }
 
 /** When R is predicted to cross 0.5; the review time itself when R0 is already at or below it. */

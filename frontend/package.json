@@ -1,31 +1,47 @@
 {
-  "name": "synapse-frontend",
+  "name": "recall-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "demo": "node scripts/start-local-demo.mjs",
+    "test:demo": "node scripts/check-browser.mjs legacy",
     "dev": "vite --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5173",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:legacy": "node scripts/start-demo.mjs",
+    "test:product": "node scripts/check-browser.mjs product",
+    "test:offline": "node scripts/check-browser.mjs offline",
+    "format:product": "prettier --write src/features src/local src/voice src/product.css ../shared ../backend/product ../backend/tests/product"
   },
   "dependencies": {
     "@fontsource/geist-sans": "^5.3.0",
     "amazon-cognito-identity-js": "^6.3.22",
     "d3-force": "^3.0.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-force-graph-2d": "^1.29.2",
+    "react-force-graph-3d": "^1.29.3",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^6.30.6"
+    "react-router-dom": "^7.18.7",
+    "tesseract.js": "^7.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@types/d3-force": "^3.0.10",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "playwright": "^1.65.1",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

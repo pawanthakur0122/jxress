@@ -40,7 +40,7 @@ function retentionAtDay(segments: Segment[], day: number): number {
 function status(r: number): { title: string; body: string } {
   if (r >= 0.8) return { title: "Fresh", body: "You still remember almost all of it." };
   if (r >= FORGET_THRESHOLD) return { title: "Fading", body: "It is slipping, but a quick review will hold it." };
-  return { title: "Below the line", body: "This is the moment Synapse flags a concept for review." };
+  return { title: "Below the line", body: "This is the moment ReCall flags a concept for review." };
 }
 
 export function ForgettingCurve() {

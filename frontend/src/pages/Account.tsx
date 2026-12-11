@@ -33,7 +33,7 @@ export function Account() {
         <dd>{session?.email}</dd>
       </dl>
       <p className="muted">
-        Synapse stores your notes, the concepts extracted from them and your review history. See <Link to="/privacy">Privacy</Link> for exactly what and where.
+        ReCall stores your notes, the concepts extracted from them and your review history. See <Link to="/privacy">Privacy</Link> for exactly what and where.
       </p>
 
       <section className="danger-zone" aria-labelledby="delete-title">

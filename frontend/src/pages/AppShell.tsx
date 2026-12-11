@@ -1,6 +1,14 @@
+import { DeviceShell } from "../features/DeviceShell";
+import { USE_LOCAL } from "../config";
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ApiRequestError, setUnauthorizedHandler } from "../api";
+import {
+  NavLink,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { ApiRequestError, setUnauthorizedHandler, USE_FIXTURES } from "../api";
 import { Brand } from "../components/Brand";
 import { QuizDrawer } from "../components/QuizDrawer";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -8,7 +16,7 @@ import { ALL, DataProvider, useData } from "../state/data";
 import { useSession } from "../state/session";
 
 export function AppShell() {
-  const { session, loading, signOut } = useSession();
+  const { session, loading, leaving, signOut } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -21,7 +29,22 @@ export function AppShell() {
   }, [signOut, navigate]);
 
   if (loading) return <div className="page-center muted">Loading…</div>;
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!session && leaving)
+    return (
+      <div className="page-center muted" role="status">
+        Leaving workspace…
+      </div>
+    );
+  if (!session)
+    return (
+      <Navigate
+        to={USE_LOCAL ? "/" : "/login"}
+        replace
+        state={{ from: location.pathname }}
+      />
+    );
+
+  if (USE_LOCAL) return <DeviceShell />;
 
   return (
     <DataProvider>
@@ -35,7 +58,11 @@ export function AppShell() {
             <NavLink to="/app/exams">Exam prep</NavLink>
           </nav>
           <div className="nav-right">
-            <NavLink className="nav-account" to="/app/account" title="Account and data">
+            <NavLink
+              className="nav-account"
+              to="/app/account"
+              title="Account and data"
+            >
               <span className="nav-email">{session.email}</span>
               <span className="nav-account-label">Account</span>
             </NavLink>
@@ -43,8 +70,8 @@ export function AppShell() {
             <button
               className="btn btn-small btn-quiet"
               onClick={() => {
+                navigate("/", { replace: true, flushSync: true });
                 signOut();
-                navigate("/", { replace: true });
               }}
             >
               Sign out
@@ -52,6 +79,11 @@ export function AppShell() {
           </div>
         </header>
         <main className="app-main">
+          {USE_FIXTURES && (
+            <p className="note note-info demo-notice" role="status">
+              Sample workspace · Your changes stay in this browser.
+            </p>
+          )}
           <Outlet />
         </main>
         <QuizHost />
@@ -69,11 +101,21 @@ function QuizHost() {
       .flatMap((g) => g.nodes)
       .find((n) => n.id === quizConceptId)?.label ??
     "Concept";
-  return <QuizDrawer key={quizConceptId} conceptId={quizConceptId} label={label} onClose={closeQuiz} />;
+  return (
+    <QuizDrawer
+      key={quizConceptId}
+      conceptId={quizConceptId}
+      label={label}
+      onClose={closeQuiz}
+    />
+  );
 }
 
 /** /app: zero courses -> Upload, otherwise Home. */
 export function AppIndex() {
+  return USE_LOCAL ? <Navigate to="/app/home" replace /> : <CloudAppIndex />;
+}
+function CloudAppIndex() {
   const { loadGraph } = useData();
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,8 +125,20 @@ export function AppIndex() {
     let live = true;
     setError(null);
     loadGraph(ALL, true)
-      .then((g) => live && setTarget(g.courses.length === 0 ? "/app/upload" : "/app/home"))
-      .catch((e) => live && setError(e instanceof ApiRequestError ? e.message : "Could not load your courses."));
+      .then(
+        (g) =>
+          live &&
+          setTarget(g.courses.length === 0 ? "/app/upload" : "/app/home"),
+      )
+      .catch(
+        (e) =>
+          live &&
+          setError(
+            e instanceof ApiRequestError
+              ? e.message
+              : "Could not load your courses.",
+          ),
+      );
     return () => {
       live = false;
     };

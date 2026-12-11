@@ -82,7 +82,7 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 function send(res: ServerResponse, status: number, body: string, headers: Record<string, string> = {}) {
   res.writeHead(status, {
-    "access-control-allow-origin": ALLOWED_ORIGIN,
+    "access-control-allow-origin": res.req.headers.origin === "http://127.0.0.1:5173" ? res.req.headers.origin : ALLOWED_ORIGIN,
     "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
     "access-control-allow-headers": "authorization,content-type,x-dev-user",
     "access-control-max-age": "600",
@@ -93,6 +93,7 @@ function send(res: ServerResponse, status: number, body: string, headers: Record
 }
 
 const server = createServer(async (req, res) => {
+  if (req.headers.origin && ![ALLOWED_ORIGIN, "http://127.0.0.1:5173"].includes(req.headers.origin)) { res.writeHead(403); res.end(); return; }
   const startedAt = Date.now();
   const method = (req.method ?? "GET").toUpperCase();
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
@@ -152,7 +153,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`Synapse local API on http://localhost:${PORT} (CORS: ${ALLOWED_ORIGIN})`);
   if (!process.env.INGEST_FUNCTION_NAME) console.log("INGEST_FUNCTION_NAME not set: ingest runs in-process.");
 });

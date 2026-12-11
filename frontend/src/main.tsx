@@ -9,6 +9,8 @@ import { App } from "./App";
 import { SessionProvider } from "./state/session";
 import { ThemeProvider } from "./state/theme";
 import "./styles.css";
+import "./product.css";
+import "./serviceWorker";
 
 document.documentElement.classList.add("js");
 

@@ -1,0 +1,83 @@
+// Optional loopback-only enhancement server. Local knowledge remains in the browser.
+import { createServer } from "node:http";
+import { configuredService, requestSchema } from "./product/providers";
+const service = configuredService(),
+  port = Number(process.env.AI_PORT ?? 4050);
+const origins = new Set(["http://localhost:5173", "http://127.0.0.1:5173"]);
+const server = createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (origin && !origins.has(origin)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  const headers = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...(origin
+      ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" }
+      : {}),
+  };
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      ...headers,
+      "Access-Control-Allow-Methods": "POST,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    });
+    res.end();
+    return;
+  }
+  if (req.url !== "/api/v1/intelligence" || req.method !== "POST") {
+    res.writeHead(404, headers);
+    res.end(JSON.stringify({ error: "not_found" }));
+    return;
+  }
+  if (!req.headers["content-type"]?.startsWith("application/json")) {
+    res.writeHead(415, headers);
+    res.end(JSON.stringify({ error: "json_required" }));
+    return;
+  }
+  const controller = new AbortController();
+  res.on("close", () => {
+    if (!res.writableEnded) controller.abort();
+  });
+  try {
+    let bytes = 0;
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > 256_000) {
+        res.writeHead(413, headers);
+        res.end(JSON.stringify({ error: "request_too_large" }));
+        return;
+      }
+      chunks.push(chunk);
+    }
+    const parsed = requestSchema.safeParse(
+      JSON.parse(Buffer.concat(chunks).toString()),
+    );
+    if (!parsed.success) {
+      res.writeHead(400, headers);
+      res.end(JSON.stringify({ error: "invalid_request" }));
+      return;
+    }
+    const result = await service.execute(parsed.data, controller.signal);
+    if (!controller.signal.aborted) {
+      res.writeHead(200, headers);
+      res.end(JSON.stringify(result));
+    }
+  } catch {
+    if (!res.writableEnded) {
+      res.writeHead(400, headers);
+      res.end(JSON.stringify({ error: "request_failed" }));
+    }
+  }
+});
+server.requestTimeout = 15_000;
+server.headersTimeout = 10_000;
+server.listen(port, "127.0.0.1", () =>
+  console.log(
+    `ReCall optional intelligence adapter at http://127.0.0.1:${port}. External AI is disabled unless explicitly configured.`,
+  ),
+);
