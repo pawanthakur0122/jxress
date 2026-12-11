@@ -11,6 +11,8 @@ import {
   learnSchema,
 } from "./voice";
 import { VOICE_MAX_AUDIO_BASE64 } from "../../shared/voice";
+import { PAPER_MAX_PDF_BASE64, PAPER_MAX_TEXT } from "../../shared/paper";
+import { paperSchema } from "./paper";
 import { ownerOf } from "./auth";
 import { HttpError, describeError } from "../lambda/lib/http";
 import { geminiFailure } from "../lambda/lib/gemini/client";
@@ -45,6 +47,7 @@ export async function handleVoiceRoutes(
         "/api/v1/voice/quiz",
         "/api/v1/voice/assistant",
         "/api/v1/voice/learn",
+        "/api/v1/voice/paper",
       ].includes(path)
     ) {
       reply(404, { error: "not_found" });
@@ -61,7 +64,9 @@ export async function handleVoiceRoutes(
     const limit =
       path === "/api/v1/voice/transcribe"
         ? VOICE_MAX_AUDIO_BASE64 + 16_000
-        : 512_000;
+        : path === "/api/v1/voice/paper"
+          ? PAPER_MAX_PDF_BASE64 + PAPER_MAX_TEXT * 4 + 256_000
+          : 512_000;
     for await (const chunk of req) {
       bytes += chunk.length;
       if (bytes > limit)
@@ -70,7 +75,9 @@ export async function handleVoiceRoutes(
           "request_too_large",
           path === "/api/v1/voice/transcribe"
             ? "This recording is too long. Record a shorter answer."
-            : "This voice transcript is too long. Start a new question.",
+            : path === "/api/v1/voice/paper"
+              ? "This paper is too large. Upload a PDF under 8 MB."
+              : "This voice transcript is too long. Start a new question.",
         );
       chunks.push(chunk);
     }
@@ -102,6 +109,15 @@ export async function handleVoiceRoutes(
           "Ask a question of 2 to 2000 characters with consent.",
         );
       reply(200, { result: await service.ask(owner, parsed.data) });
+    } else if (path === "/api/v1/voice/paper") {
+      const parsed = paperSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Send the paper's text or PDF with consent and your courses.",
+        );
+      reply(200, { result: await service.paper(owner, parsed.data) });
     } else if (path === "/api/v1/voice/learn") {
       const parsed = learnSchema.safeParse(raw);
       if (!parsed.success)

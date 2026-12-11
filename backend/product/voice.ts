@@ -3,6 +3,7 @@ import { z } from "zod";
 import { generateJson, InvalidOutputError } from "../lambda/lib/gemini/client";
 import { HttpError } from "../lambda/lib/http";
 import { resourceUrl } from "../lambda/lib/gemini/tutoring";
+import { analyzeExamPaper, type PaperInput } from "./paper";
 import {
   VOICE_LANGUAGES,
   VOICE_LANGUAGE_CODES,
@@ -901,6 +902,7 @@ export class VoiceService {
     private quizWriter = generateReviewQuiz,
     private assistant = askAssistant,
     private teacher = generateLearnPack,
+    private paperReader = analyzeExamPaper,
   ) {}
   private consume(
     owner: string,
@@ -909,7 +911,8 @@ export class VoiceService {
       | "assessments"
       | "transcriptions"
       | "reviews"
-      | "assistant",
+      | "assistant"
+      | "papers",
   ) {
     const day = new Date().toISOString().slice(0, 10);
     for (const key of this.usage.keys())
@@ -925,7 +928,9 @@ export class VoiceService {
             ? cap(150, process.env.VOICE_DAILY_REVIEW_LIMIT)
             : kind === "assistant"
               ? cap(150, process.env.ASSISTANT_DAILY_LIMIT)
-            : cap(25, process.env.AI_DAILY_LIMIT);
+              : kind === "papers"
+                ? cap(30, process.env.PAPER_DAILY_LIMIT)
+                : cap(25, process.env.AI_DAILY_LIMIT);
     const key = `${day}:${owner}:${kind}`;
     if ((this.usage.get(key) ?? 0) >= limit)
       throw new HttpError(
@@ -991,6 +996,11 @@ export class VoiceService {
     this.requireText();
     this.consume(owner, "assistant");
     return this.assistant(input);
+  }
+  async paper(owner: string, input: PaperInput) {
+    this.requireText();
+    this.consume(owner, "papers");
+    return this.paperReader(input);
   }
   async learn(owner: string, context: VoiceContext) {
     this.requireText();

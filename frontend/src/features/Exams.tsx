@@ -10,6 +10,7 @@ import {
 import { mutate, useWorkspace } from "../local/store";
 import { readSource } from "../local/ingest";
 import { EmptyState, LoadState, percent } from "./common";
+import { PaperCheck } from "./PaperCheck";
 const toLocal = (iso: string) => {
   const d = new Date(iso);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -20,7 +21,6 @@ export function Exams() {
   const { data, error } = useWorkspace(),
     [id, setId] = useState(""),
     [paperOpen, setPaperOpen] = useState(false),
-    [gapsOpen, setGapsOpen] = useState(false),
     [editing, setEditing] = useState(false),
     [title, setTitle] = useState(""),
     [category, setCategory] = useState("CIE"),
@@ -273,6 +273,7 @@ export function Exams() {
           </div>
         </section>
       )}
+      {!exam && <PaperCheck />}
       {exam && (
         <>
           <div
@@ -407,23 +408,7 @@ export function Exams() {
                 {gaps.slice(0, 2).map((q) => (
                   <p key={q.id}>{q.text}</p>
                 ))}
-                {gaps.length > 0 ? (
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setGapsOpen(true);
-                      setTimeout(
-                        () =>
-                          document
-                            .querySelector(".coverage-gaps")
-                            ?.scrollIntoView({ behavior: "smooth" }),
-                        50,
-                      );
-                    }}
-                  >
-                    Resolve gaps →
-                  </button>
-                ) : (
+                {gaps.length === 0 && (
                   <p>Your saved questions have concept mappings.</p>
                 )}
               </section>
@@ -443,28 +428,24 @@ export function Exams() {
                 </p>
                 <button
                   className="text-button"
-                  onClick={() => {
-                    setPaperOpen(true);
-                    setTimeout(
-                      () =>
-                        document
-                          .querySelector(".paper-workspace")
-                          ?.scrollIntoView({ behavior: "smooth" }),
-                      50,
-                    );
-                  }}
+                  onClick={() =>
+                    document
+                      .querySelector(".paper-check")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
                 >
-                  Add paper
+                  Check a question paper
                 </button>
               </section>
             </aside>
           </div>
+          <PaperCheck defaultCourseId={exam.courseIds[0]} />
           <details
             className="paper-workspace"
             open={paperOpen}
             onToggle={(e) => setPaperOpen(e.currentTarget.open)}
           >
-            <summary>Add or match a past paper</summary>
+            <summary>Match a paper without ReCall AI</summary>
             <div className="section-heading">
               <div>
                 <p className="recall-section-index">PAST-PAPER EVIDENCE</p>
@@ -673,67 +654,6 @@ export function Exams() {
                 )}
               </section>
             </div>
-          </details>
-          <details
-            className="coverage-gaps"
-            open={gapsOpen}
-            onToggle={(e) => setGapsOpen(e.currentTarget.open)}
-          >
-            <summary>Coverage gaps and historical evidence</summary>
-
-            <p className="help-text">
-              Unmatched questions may indicate missing notes or wording the
-              local matcher did not recognize. They are not proof that the topic
-              is absent.
-            </p>
-            {questions.map((q) => (
-              <article className="paper-question" key={q.id}>
-                <p>{q.text}</p>
-                <small>
-                  {q.source} · {q.year} · {q.marks} marks
-                </small>
-                <label className="field">
-                  Confirm or correct concept
-                  <select
-                    aria-label="Confirm or correct concept"
-                    value={q.conceptId ?? ""}
-                    onChange={(e) =>
-                      void mutate((w) => {
-                        const question = w.questions.find(
-                          (x) => x.id === q.id,
-                        )!;
-                        question.conceptId = e.target.value || null;
-                        question.confirmed = !!e.target.value;
-                      }).catch((e) => setMessage(e.message))
-                    }
-                  >
-                    <option value="">Unmatched · potential coverage gap</option>
-                    {data.concepts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {!q.conceptId && (
-                  <div className="btn-row">
-                    <Link to="/app/upload">Add notes for this topic ↗</Link>
-                    <button
-                      className="text-button"
-                      onClick={() =>
-                        void mutate((w) => {
-                          w.questions = w.questions.filter(
-                            (x) => x.id !== q.id,
-                          );
-                        }).catch((e) => setMessage(e.message))
-                      }
-                    >
-                      Dismiss question
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
           </details>
         </>
       )}

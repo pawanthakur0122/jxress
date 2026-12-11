@@ -75,7 +75,20 @@ export interface Preferences {
   playbackRate: number;
   provider: "deterministic" | "enhanced";
 }
+/** An in-app notification shown under the bell. */
+export interface AppNotification {
+  id: string;
+  /** Same key replaces an older notification instead of repeating it. */
+  key: string;
+  tone: "red" | "yellow" | "green" | "info";
+  title: string;
+  body: string;
+  href?: string;
+  at: string;
+  read: boolean;
+}
 export interface Workspace {
+  notifications?: AppNotification[];
   voiceSessions?: import("../../../shared/voice").VoicePracticeSession[];
   /** Gemini-written quiz questions per concept, reused until the notes change. */
   quizzes?: Record<

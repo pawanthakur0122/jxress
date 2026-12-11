@@ -1,6 +1,7 @@
 import { auth } from "../auth";
 import { USE_SUPABASE } from "../config";
 import { workspaceId } from "../local/identity";
+import { isPaperAnalysis, type PaperAnalysis } from "../../../shared/paper";
 import {
   isVoiceAssessment,
   isConversationAssessment,
@@ -267,6 +268,29 @@ export async function requestLearnPack(
   if (!isVoiceStudyPack(data.result) || data.result.practiceQuestions.length < 3)
     throw new VoiceRequestError(
       "Gemini returned unusable learning material. Please retry.",
+    );
+  return data.result;
+}
+
+/** ReCall AI reads an exam paper (text, or the PDF itself when scanned) and finds the concepts it tests. */
+export async function analyzePaper(
+  input: {
+    name: string;
+    text: string;
+    pdf?: string;
+    courses: { id: string; name: string }[];
+    concepts: { id: string; title: string; courseId: string }[];
+  },
+  signal: AbortSignal,
+): Promise<PaperAnalysis> {
+  const data = await request(
+    "paper",
+    { consent: true, ...input },
+    AbortSignal.any([signal, AbortSignal.timeout(100_000)]),
+  );
+  if (!isPaperAnalysis(data.result))
+    throw new VoiceRequestError(
+      "ReCall AI returned an unusable reading of this paper. Please retry.",
     );
   return data.result;
 }

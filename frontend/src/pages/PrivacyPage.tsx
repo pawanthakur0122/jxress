@@ -167,7 +167,11 @@ export function PrivacyPage() {
         <li>
           Google Gemini API: the text of your notes and the concept names are
           sent to it to extract concepts and write explanations and quizzes.
-          Google&rsquo;s terms for that service apply to that processing.
+          When you choose &ldquo;Use ReCall AI to read the paper&rdquo; in Exam
+          Prep, the question paper (its text, or the PDF itself if it is
+          scanned) and your course and concept names are sent to it to find
+          the concepts the paper tests. Google&rsquo;s terms for that service
+          apply to that processing.
         </li>
       </ul>
 
