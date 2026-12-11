@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import { HttpError } from "../lambda/lib/http";
+import { requiresHostedAuth } from "./hosting";
 
 export async function ownerOf(req: IncomingMessage): Promise<string> {
   const authorization = req.headers.authorization;
@@ -42,6 +43,12 @@ export async function ownerOf(req: IncomingMessage): Promise<string> {
       );
     return "supabase:" + user.id;
   }
+  if (requiresHostedAuth())
+    throw new HttpError(
+      401,
+      "unauthorized",
+      "Sign in to your Supabase account before using hosted AI features.",
+    );
   // Device workspaces are single-browser local storage, not hosted accounts.
   const device = req.headers["x-recall-workspace"];
   if (typeof device === "string" && /^personal-[a-f0-9-]{36}$/.test(device))

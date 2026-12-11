@@ -1,11 +1,13 @@
-// Optional loopback-only enhancement server. Local knowledge remains in the browser.
+// Local by default; hosted deployments use explicit origins and Supabase authentication.
 import { createServer } from "node:http";
 import { configuredService, requestSchema } from "./product/providers";
 import { handleCourseRoutes } from "./product/course-routes";
 import { handleVoiceRoutes } from "./product/voice-routes";
-const service = configuredService(),
-  port = Number(process.env.AI_PORT ?? 4050);
-const origins = new Set(["http://localhost:5173", "http://127.0.0.1:5173"]);
+import { ownerOf } from "./product/auth";
+import { hostingSettings, requiresHostedAuth } from "./product/hosting";
+import { HttpError } from "./lambda/lib/http";
+const service = configuredService();
+const { host, port, origins } = hostingSettings();
 const server = createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && !origins.has(origin)) {
@@ -31,12 +33,31 @@ const server = createServer(async (req, res) => {
     res.end();
     return;
   }
+  if (req.url === "/health" && req.method === "GET") {
+    res.writeHead(200, headers);
+    res.end(JSON.stringify({ status: "ok" }));
+    return;
+  }
   if (await handleCourseRoutes(req, res, headers)) return;
   if (await handleVoiceRoutes(req, res, headers)) return;
   if (req.url !== "/api/v1/intelligence" || req.method !== "POST") {
     res.writeHead(404, headers);
     res.end(JSON.stringify({ error: "not_found" }));
     return;
+  }
+  if (requiresHostedAuth()) {
+    try {
+      await ownerOf(req);
+    } catch (error) {
+      res.writeHead(error instanceof HttpError ? error.status : 401, headers);
+      res.end(
+        JSON.stringify({
+          error: "unauthorized",
+          message: "Sign in before using hosted AI features.",
+        }),
+      );
+      return;
+    }
   }
   if (!req.headers["content-type"]?.startsWith("application/json")) {
     res.writeHead(415, headers);
@@ -81,8 +102,8 @@ const server = createServer(async (req, res) => {
 });
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
-server.listen(port, "127.0.0.1", () =>
+server.listen(port, host, () =>
   console.log(
-    `ReCall optional intelligence adapter at http://127.0.0.1:${port}. External AI is disabled unless explicitly configured.`,
+    `ReCall optional intelligence adapter at http://${host}:${(server.address() as { port: number }).port}. External AI is disabled unless explicitly configured.`,
   ),
 );

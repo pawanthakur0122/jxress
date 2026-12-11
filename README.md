@@ -14,6 +14,8 @@ in this repository. Earlier exam-prep prototypes remain available in legacy demo
 
 ## Start without accounts, keys or billing
 
+For GitHub hosting, see [GitHub Pages with a separate AI backend](docs/GITHUB_PAGES.md).
+
 Requires **Node.js 22.12+** (Node 24 recommended), npm, and a modern browser. Linux supported.
 
 ```bash

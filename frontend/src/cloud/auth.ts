@@ -1,5 +1,6 @@
 import type { AuthClient } from "../auth/types";
 import { authFailure, rememberSession, supabase } from "./client";
+import { appUrl } from "../lib/urls";
 
 export function createSupabaseAuth(): AuthClient {
   return {
@@ -20,7 +21,7 @@ export function createSupabaseAuth(): AuthClient {
       const { data, error } = await supabase().auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: `${window.location.origin}/login` },
+        options: { emailRedirectTo: appUrl("login") },
       });
       if (error) authFailure(error);
       return rememberSession(data.session) ?? "confirm";
@@ -38,13 +39,13 @@ export function createSupabaseAuth(): AuthClient {
       const { error } = await supabase().auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: `${window.location.origin}/login` },
+        options: { emailRedirectTo: appUrl("login") },
       });
       if (error) authFailure(error);
     },
     async forgotPassword(email) {
       const { error } = await supabase().auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/forgot?recovery=1`,
+        redirectTo: appUrl("forgot?recovery=1"),
       });
       if (error) authFailure(error);
     },
