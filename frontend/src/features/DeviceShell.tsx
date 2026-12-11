@@ -1,3 +1,4 @@
+import { NotificationBell } from "./Notifications";
 import {
   lazy,
   Suspense,
@@ -341,6 +342,9 @@ export function DeviceShell() {
           <div className="mobile-theme">
             <ThemeToggle />
           </div>
+          <div className="topbar-notify">
+            <NotificationBell />
+          </div>
           <button
             className="icon-btn"
             aria-label="Open command palette"
@@ -356,6 +360,9 @@ export function DeviceShell() {
               : "Offline · saved locally"}
           </p>
         )}
+        <div className="workspace-notify">
+          <NotificationBell />
+        </div>
         <main id="workspace-main" className="workspace-main">
           {(mapVisited || mapActive) && (
             <div className="workspace-map-route" hidden={!mapActive}>

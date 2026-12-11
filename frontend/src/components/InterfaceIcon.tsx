@@ -24,7 +24,8 @@ export type IconName =
   | "copy"
   | "check"
   | "chevron"
-  | "compose";
+  | "compose"
+  | "bell";
 const paths: Record<IconName, string> = {
   home: "m3 10 9-7 9 7v10H15v-7H9v7H3Z",
   map: "M7 7l10 1M7 7l5 11M17 8l-5 10M7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM17 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM12 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
@@ -40,6 +41,7 @@ const paths: Record<IconName, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   copy: "M9 9h11v11H9ZM5 15H4V4h11v1",
   check: "m5 12 5 5 9-10",
+  bell: "M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20.5a2.2 2.2 0 0 0 4 0",
   chevron: "m9 6 6 6-6 6",
   compose: "M12 4H4v16h16v-8M18 3l3 3-9 9H9v-3Z",
   play: "m9 5 11 7-11 7Z",

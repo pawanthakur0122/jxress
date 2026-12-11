@@ -191,7 +191,7 @@ try {
     await page.locator(".forecast-chart").getAttribute("aria-label"),
     before,
   );
-  await page.getByRole("button", { name: "Add paper", exact: true }).click();
+  await page.getByText("Match a paper without ReCall AI", { exact: true }).click();
   await page
     .getByLabel("Questions", { exact: true })
     .fill(

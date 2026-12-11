@@ -1,10 +1,6 @@
 # Synapse interface adaptation
 
-ReCall reuses the Synapse reference at commit
-`8b8b85846e634affccbc92456e6fd78032fc4358` from
-https://github.com/Ojas-Patil26/synapse. Ojas Patil's original MIT copyright and
-license are preserved in `LICENSE`, alongside an explicit contribution credit.
-The upload and map pages also link to the original project.
+The MIT copyright and license notice is kept in `LICENSE`.
 
 ## Why the map appeared to reload
 

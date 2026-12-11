@@ -58,3 +58,13 @@ Ask in English, Kannada, Hindi, Nepali or Telugu, typed or spoken. With **Use Ge
 - **Conversation.** Enter sends and Shift+Enter adds a line (never mid-composition, so Indic input methods work). The chat is kept in `sessionStorage` for the tab, so leaving and coming back continues it; **New chat** clears it. Each answer has a copy button.
 
 Assistant and learn requests have their own daily allowance (`ASSISTANT_DAILY_LIMIT`, default 150).
+
+## Exam Prep: check a question paper
+
+Exam Prep has a **Check a question paper** card. The learner uploads a PDF (or a text file) and ticks **Use ReCall AI to read the paper** (remembered in `localStorage`).
+
+- **Reading.** The browser extracts the text with PDF.js. A scanned PDF has no text layer, so the PDF itself (up to 8 MB) is sent instead. `POST /api/v1/voice/paper` sends the paper with the learner's course names and concept titles to Gemini. Gemini returns the concepts the questions test, each with the matching existing concept id (`matchId`), the course it belongs to (`courseId`), a short description, key ideas and the questions that test it. The server keeps only known ids and caps the output (`shared/paper.ts`). The daily allowance is `PAPER_DAILY_LIMIT` (default 30).
+- **Applying** (`frontend/src/lib/paper.ts`). The paper is saved as a source. Concepts that are not on the map are added to their course with 0% retention (not studied yet, so red and due now). Concepts that fit no course are listed for the learner to place. Every question is saved as confirmed past-paper evidence, so the study plan ranks those concepts higher. **Undo** removes the paper's concepts, questions, source and notifications.
+- **Statuses** follow the map colours: green (75% or more) is "No need to revise", yellow (40-75%) is "Revise soon", red (under 40%) is "Revise now", and new concepts are "New · learn it". **Revise all** opens Review on every concept that needs it.
+- **Notifications.** Each paper adds notifications, most urgent first: one per concept to revise or learn, and one summary of concepts that need no revision. They show under the bell in the top-right corner (in the top bar on phones), with an unread count, **Mark all as read** and **Clear all**. Opening one marks it read and goes to Review for that concept. Notifications are stored in the workspace (`workspace.notifications`, at most 60).
+

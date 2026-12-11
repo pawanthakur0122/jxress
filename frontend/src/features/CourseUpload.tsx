@@ -13,7 +13,7 @@ import {
   checkCourseImport,
   finishCourseImport,
   startCourseImport,
-  retryCourseImport,
+  removeFailedImports,
   uploadCourseFiles,
 } from "../local/courseImport";
 import { semesterOptions } from "../lib/semester";
@@ -42,6 +42,11 @@ export function CourseUpload() {
       controller.current?.abort();
     };
   }, []);
+  const hasFailed = !!data?.courses.some((c) => c.status === "failed");
+  useEffect(() => {
+    // Failed uploads are not kept; clear any left from before.
+    if (hasFailed) void removeFailedImports().catch(() => undefined);
+  }, [hasFailed]);
   if (!data) return <LoadState error={storageError} />;
   const addFiles = (incoming: File[]) => {
     let message = "";
@@ -61,10 +66,7 @@ export function CourseUpload() {
     setFiles(next);
     setError(message);
   };
-  async function run(
-    resume?:
-      { courseId: string; jobId: string } | { courseId: string; retry: true },
-  ) {
+  async function run(resume?: { courseId: string; jobId: string }) {
     setError("");
     setPhase(resume ? "processing" : "uploading");
     controller.current = new AbortController();
@@ -73,12 +75,7 @@ export function CourseUpload() {
       if (mounted.current) setStage(message);
     };
     try {
-      let job: { courseId: string; jobId: string } | undefined;
-      if (resume && "retry" in resume) {
-        progress("Retrying the saved course notes");
-        await checkCourseImport(signal);
-        job = await retryCourseImport(resume.courseId, signal);
-      } else job = resume;
+      let job = resume;
       if (!job) {
         progress("Checking Gemini course processor");
         const config = await checkCourseImport(signal);
@@ -360,40 +357,6 @@ export function CourseUpload() {
           ))}
         </section>
       )}
-      {data.courses.some((c) => c.status === "failed") && (
-        <section className="panel synapse-import-history">
-          <h2>Failed imports</h2>
-          {data.courses
-            .filter((c) => c.status === "failed")
-            .map((c) => (
-              <div key={c.id}>
-                <p>
-                  <strong>{c.name}</strong>: {c.error}
-                </p>
-                {!!data.courseImports?.[c.id]?.sourceIds.length && (
-                  <button
-                    className="btn"
-                    disabled={busy}
-                    onClick={() => void run({ courseId: c.id, retry: true })}
-                  >
-                    Retry import: {c.name}
-                  </button>
-                )}
-              </div>
-            ))}
-        </section>
-      )}
-      <p className="synapse-credit">
-        Upload interface and processing adapted from{" "}
-        <a
-          href="https://github.com/Ojas-Patil26/synapse"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Synapse by Ojas Patil
-        </a>
-        .
-      </p>
     </div>
   );
 }

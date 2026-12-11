@@ -114,10 +114,9 @@ export function PrivacyPage() {
           the application is open and enabled. No background Web Push or
           WhatsApp service is configured.
         </p>
-        <h2>Foundation</h2>
+        <h2>Cloud mode</h2>
         <p>
-          ReCall is built on the MIT-licensed Synapse project. The optional
-          inherited cloud mode uses separate Cognito and cloud storage
+          The optional cloud mode uses separate Cognito and cloud storage
           configuration; device mode does not connect to those services.
         </p>
       </AuthShell>
@@ -167,7 +166,11 @@ export function PrivacyPage() {
         <li>
           Google Gemini API: the text of your notes and the concept names are
           sent to it to extract concepts and write explanations and quizzes.
-          Google&rsquo;s terms for that service apply to that processing.
+          When you choose &ldquo;Use ReCall AI to read the paper&rdquo; in Exam
+          Prep, the question paper (its text, or the PDF itself if it is
+          scanned) and your course and concept names are sent to it to find
+          the concepts the paper tests. Google&rsquo;s terms for that service
+          apply to that processing.
         </li>
       </ul>
 

@@ -310,6 +310,12 @@ try {
 
   failImport = true;
   await page.goto(`${base}/app/upload`);
+  await page.getByLabel("Course name", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("adapted from", { exact: false }).count(),
+    0,
+    "no credit line on the upload page",
+  );
   await page.getByLabel("Course name", { exact: true }).fill("Failed import");
   await page.getByLabel("Course files", { exact: true }).setInputFiles({
     name: "fail.txt",
@@ -323,37 +329,32 @@ try {
     .getByRole("alert")
     .filter({ hasText: "unusable answer" })
     .waitFor();
+  // A failed upload leaves nothing behind: no course, no saved files, no substitute graph.
   assert.equal(
-    row.document.courses.find((c) => c.name === "Failed import").status,
-    "failed",
+    row.document.courses.some((c) => c.name === "Failed import"),
+    false,
   );
   assert.equal(row.document.concepts.length, 4);
   failImport = false;
+  assert.equal(await page.getByText("Failed imports").count(), 0);
   console.log(
-    "PASS: failed Gemini processing is visible and does not insert a substitute graph",
+    "PASS: failed Gemini processing is removed and does not insert a substitute graph",
   );
 
-  const failed = row.document.courses.find((c) => c.name === "Failed import");
+  // Trying again uses the same form: the name and files are still there.
   const courseCount = row.document.courses.length;
   const sourceCount = row.document.sources.length;
-  await page
-    .getByRole("button", { name: "Retry import: Failed import", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Build my map", exact: true }).click();
   await page.waitForURL("**/app/map");
-  assert.equal(
-    row.document.courses.find((c) => c.id === failed.id).status,
-    "ready",
-  );
-  assert.equal(
-    row.document.courses.find((c) => c.id === failed.id).error,
-    null,
-  );
-  assert.equal(importRequest.courseId, failed.id);
-  assert.equal(row.document.courses.length, courseCount);
-  assert.equal(row.document.sources.length, sourceCount);
+  const retried = row.document.courses.filter((c) => c.name === "Failed import");
+  assert.equal(retried.length, 1);
+  assert.equal(retried[0].status, "ready");
+  assert.equal(retried[0].error, null);
+  assert.equal(row.document.courses.length, courseCount + 1);
+  assert.equal(row.document.sources.length, sourceCount + 1);
   assert.equal(row.document.concepts.length, 7);
   console.log(
-    "PASS: retry uses saved sources and the same course, clears failure, and inserts no duplicate courses or sources",
+    "PASS: trying a failed upload again creates one course with its files, and no duplicates",
   );
 
   await page.getByRole("button", { name: "Map", exact: true }).click();
