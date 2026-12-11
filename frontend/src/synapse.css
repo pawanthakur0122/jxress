@@ -225,16 +225,6 @@
   margin: 20px 0;
   font-size: 13px;
 }
-.synapse-import-history {
-  margin-top: 26px;
-}
-.synapse-import-history > div {
-  border-top: 1px solid var(--hairline);
-  padding: 14px 0;
-}
-.synapse-import-history p {
-  font-size: 13px;
-}
 .synapse-credit {
   margin: 26px 0 0;
   color: var(--ink-2);

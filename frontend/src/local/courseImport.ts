@@ -157,39 +157,24 @@ function courseInput(
   };
 }
 
-export async function retryCourseImport(courseId: string, signal: AbortSignal) {
-  const owner = workspaceId();
-  const workspace = await readWorkspace(owner);
-  const course = workspace.courses.find(
-    (c) => c.id === courseId && c.status === "failed",
-  );
-  const record = workspace.courseImports?.[courseId];
-  if (!course || !record)
-    throw new Error(
-      "This import cannot be retried. Upload the original files again.",
-    );
-  const sources = record.sourceIds.map((id) =>
-    workspace.sources.find((s) => s.id === id),
-  );
-  if (!sources.length || sources.some((s) => !s))
-    throw new Error(
-      "The saved notes are missing. Upload the original files again.",
-    );
-  const job = await request<CourseIngestionJob>(
-    "",
-    signal,
-    courseInput(workspace, courseId, course.name, sources as Source[]),
-  );
+/**
+ * A failed import leaves nothing behind: its empty course, the files saved for it
+ * and its import record are removed. A course that somehow has concepts is kept.
+ */
+function discardImport(ws: Workspace, courseId: string) {
+  if (ws.concepts.some((c) => c.courseId === courseId)) return;
+  const sourceIds = new Set(ws.courseImports?.[courseId]?.sourceIds ?? []);
+  ws.sources = ws.sources.filter((s) => !sourceIds.has(s.id));
+  ws.courses = ws.courses.filter((c) => c.id !== courseId);
+  if (ws.courseImports) delete ws.courseImports[courseId];
+}
+
+/** Clears failed uploads left by earlier versions, which kept them as empty "failed" courses. */
+export async function removeFailedImports() {
   await mutate((ws) => {
-    const current = ws.courses.find((c) => c.id === courseId);
-    const saved = ws.courseImports?.[courseId];
-    if (!current || !saved) throw new Error("This course no longer exists.");
-    if (current.status === "ready") return;
-    current.status = "processing";
-    current.error = null;
-    saved.jobId = job.id;
-  }, owner);
-  return { courseId, jobId: job.id };
+    for (const course of ws.courses.filter((c) => c.status === "failed"))
+      discardImport(ws, course.id);
+  });
 }
 
 function pause(signal: AbortSignal) {
@@ -229,13 +214,7 @@ export async function finishCourseImport(
     }
     progress(job.stage);
     if (job.status === "failed") {
-      await mutate((ws) => {
-        const c = ws.courses.find((c) => c.id === courseId);
-        if (c) {
-          c.status = "failed";
-          c.error = job.error ?? "Processing failed.";
-        }
-      }, owner);
+      await mutate((ws) => discardImport(ws, courseId), owner);
       throw new Error(job.error ?? "Course processing failed. Try again.");
     }
     if (job.status === "ready") {
