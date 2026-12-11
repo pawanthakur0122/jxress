@@ -77,6 +77,15 @@ export interface Preferences {
 }
 export interface Workspace {
   voiceSessions?: import("../../../shared/voice").VoicePracticeSession[];
+  /** Gemini-written quiz questions per concept, reused until the notes change. */
+  quizzes?: Record<
+    string,
+    {
+      key: string;
+      generatedAt: string;
+      questions: import("../../../shared/voice").ReviewQuizQuestion[];
+    }
+  >;
   version: 1;
   id: string;
   demo: boolean;

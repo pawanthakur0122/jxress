@@ -28,20 +28,35 @@ try {
   await page.locator(".reference-review-row").first().waitFor();
   await page.getByText("Offline · saved locally", { exact: true }).waitFor();
   await page.goto(base + "/app/review?minutes=5");
-  await page
-    .getByLabel("Your answer or corrected transcript", { exact: true })
-    .fill(
-      "I can explain a few key ideas from the source, but need further practice.",
-    );
-  await page
-    .getByRole("button", { name: "Assess my answer", exact: true })
-    .click();
+  for (let question = 1; question <= 3; question++) {
+    await page
+      .getByLabel("Your answer or corrected transcript", { exact: true })
+      .fill(
+        "I can explain a few key ideas from the source, but need further practice.",
+      );
+    await page
+      .getByRole("button", { name: "Assess my answer", exact: true })
+      .click();
+    if (question < 3)
+      await page
+        .getByRole("button", { name: "Next question", exact: true })
+        .click();
+  }
   await page
     .getByRole("button", { name: "Save review and continue", exact: true })
     .click();
+  await page.waitForFunction(
+    () =>
+      document.body.innerText.includes("SESSION COMPLETE") ||
+      document.querySelector("textarea")?.value === "",
+  );
   await page.goto(base + "/app/progress");
   await page.locator(".progress-history summary").click();
-  await page.getByText("typed-recall", { exact: false }).first().waitFor();
+  await page
+    .locator(".progress-history")
+    .getByText("voice-recall", { exact: false })
+    .first()
+    .waitFor();
   await page.goto(base + "/app/notes");
   await page
     .getByLabel("New course name", { exact: true })

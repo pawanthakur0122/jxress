@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { assess, plan, type Assessment } from "../../../shared/intelligence";
 import { commitReview, mutate, useWorkspace } from "../local/store";
@@ -7,17 +7,117 @@ import { useSpeech } from "../voice/speech";
 import { EmptyState, LoadState, percent } from "./common";
 import { InterfaceIcon } from "../components/InterfaceIcon";
 import { enhancedAssessment } from "../local/enhanced";
-type ActiveMethod = Exclude<ReviewMethod, "self-review">;
-const METHODS: ActiveMethod[] = [
-  "typed-recall",
-  "voice-recall",
-  "teach-back",
-  "viva",
-  "interview",
-  "quiz",
-];
+import {
+  VOICE_PASS_SCORE,
+  voiceLanguage,
+  voicePracticeQuestion,
+  voiceQuestion,
+  voiceRecallPassed,
+  REVIEW_QUIZ_MAX,
+  type ReviewQuizQuestion,
+  type VoiceAssessment,
+  type VoiceContext,
+  type VoiceLanguage,
+  type VoiceStudyPack,
+  type VoiceTurn,
+} from "../../../shared/voice";
+import {
+  evaluateVoice,
+  requestReviewQuiz,
+  requestStudyPack,
+} from "../voice/api";
+import type { LocalConcept, Workspace } from "../local/types";
+import { useGeminiTranscriber } from "../voice/recorder";
+import { StudyPack } from "./StudyPack";
+type ActiveMethod = Extract<ReviewMethod, "voice-recall" | "quiz">;
+const METHODS: ActiveMethod[] = ["voice-recall", "quiz"];
+/** Echo asks this many questions about each topic before saving it once. */
+export const ECHO_QUESTIONS_PER_TOPIC = 3;
+interface AskedQuestion {
+  question: string;
+  answer: string;
+  result: Assessment;
+  selfScore?: number;
+}
+/** Combines a topic's answered questions into the single assessment saved to Progress. */
+function combine(items: AskedQuestion[]): Assessment {
+  const unique = (lists: string[][]) => [...new Set(lists.flat())].slice(0, 20);
+  const last = items[items.length - 1].result;
+  return {
+    ...last,
+    score:
+      items.reduce((s, i) => s + (i.selfScore ?? i.result.score), 0) /
+      items.length,
+    evidenceConfidence:
+      items.reduce((s, i) => s + i.result.evidenceConfidence, 0) /
+      items.length,
+    covered: unique(items.map((i) => i.result.covered)),
+    missing: unique(items.map((i) => i.result.missing)),
+    misconceptions: unique(items.map((i) => i.result.misconceptions)),
+    feedback: items
+      .map((i) => i.result.feedback)
+      .join(" ")
+      .slice(0, 4000),
+  };
+}
+function topicContext(
+  c: LocalConcept,
+  question: string,
+  language: VoiceLanguage,
+): VoiceContext {
+  return {
+    conceptId: c.id,
+    title: c.label.slice(0, 100),
+    question: question.slice(0, 1000),
+    sourceText: (c.excerpt || c.description || c.label).slice(0, 12000),
+    keyIdeas: c.keyIdeas.slice(0, 8).map((k) => k.slice(0, 3000)),
+    language,
+    category: "revision",
+  };
+}
+/** Changes when the notes or language change, so cached questions are regenerated. */
+function quizKey(c: LocalConcept, language: string) {
+  const text = [language, c.label, c.description, ...c.keyIdeas].join("\u0000");
+  let hash = 0;
+  for (let i = 0; i < text.length; i++)
+    hash = (Math.imul(31, hash) + text.charCodeAt(i)) | 0;
+  return `${text.length}:${hash}`;
+}
+function cachedQuiz(ws: Workspace, c: LocalConcept, language: string) {
+  const entry = ws.quizzes?.[c.id];
+  return entry && entry.key === quizKey(c, language) ? entry.questions : null;
+}
+/** Offline fallback: one question per key idea, distractors from other topics' notes. */
+function localQuiz(ws: Workspace, c: LocalConcept): ReviewQuizQuestion[] {
+  const ideas = (c.keyIdeas.length ? c.keyIdeas : [c.description])
+    .filter((t) => t.trim())
+    .slice(0, REVIEW_QUIZ_MAX);
+  const others = [
+    ...new Set(
+      ws.concepts
+        .filter((o) => o.id !== c.id)
+        .flatMap((o) => (o.keyIdeas.length ? o.keyIdeas : [o.description]))
+        .filter((t) => t.trim() && !ideas.includes(t)),
+    ),
+  ];
+  if (others.length < 3) return [];
+  return ideas.map((idea, n) => {
+    const distractors = [0, 1, 2].map(
+      (k) => others[(n * 3 + k) % others.length],
+    );
+    const options = [idea, ...new Set(distractors)];
+    const offset = (c.label.length + n) % options.length;
+    const rotated = options.slice(offset).concat(options.slice(0, offset));
+    return {
+      prompt: `Which statement is supported by your notes about ${c.label}?`,
+      options: rotated,
+      correctIndex: rotated.indexOf(idea),
+      explanation: "This statement comes from your notes on this topic.",
+    };
+  });
+}
 export function Review({
-  initialMethod = "typed-recall",
+  initialMethod = "voice-recall",
 }: {
   initialMethod?: ActiveMethod;
 }) {
@@ -45,12 +145,25 @@ export function Review({
     >([]),
     [showGrade, setShowGrade] = useState(false),
     [showSpeech, setShowSpeech] = useState(false),
-    [quizIndex, setQuizIndex] = useState<number | null>(null);
+    [quizIndex, setQuizIndex] = useState<number | null>(null),
+    [studyPack, setStudyPack] = useState<VoiceStudyPack | null>(null),
+    [studyState, setStudyState] = useState<"idle" | "loading" | "error">(
+      "idle",
+    ),
+    [studied, setStudied] = useState(false),
+    [asked, setAsked] = useState<AskedQuestion[]>([]),
+    // Freezes the question set once a topic's quiz has started.
+    [activeQuiz, setActiveQuiz] = useState<ReviewQuizQuestion[] | null>(null),
+    [quizStatus, setQuizStatus] = useState<Record<string, "loading" | "error">>(
+      {},
+    ),
+    [nextQuestion, setNextQuestion] = useState("");
   const submission = useRef(crypto.randomUUID()),
     started = useRef(Date.now()),
     locked = useRef(false),
     live = useRef(true),
     abort = useRef<AbortController | null>(null),
+    quizRequests = useRef(new Set<string>()),
     pauseAt = useRef(0);
   const speech = useSpeech(
     (t) => setAnswer((s) => (s + " " + t).trim()),
@@ -91,22 +204,68 @@ export function Review({
     );
   }, [data, ids, params]);
   const concept = data?.concepts.find((c) => c.id === ids?.[index]);
-  const quiz = useMemo(() => {
-    if (!concept || !data) return [];
-    const correct = concept.keyIdeas[0] ?? concept.description;
-    const distractors = data.concepts
-      .filter((c) => c.id !== concept.id)
-      .map((c) => c.keyIdeas[0] ?? c.description)
-      .filter((t) => t !== correct)
-      .slice(0, 3);
-    if (distractors.length < 3) return [];
-    const options = [
-      { text: correct, correct: true },
-      ...distractors.map((text) => ({ text, correct: false })),
-    ];
-    const offset = concept.label.length % 4;
-    return options.slice(offset).concat(options.slice(0, offset));
-  }, [concept, data]);
+  const language = voiceLanguage(data?.preferences.language ?? "en-IN");
+  // Echo records the spoken answer and Gemini transcribes it; the transcript stays editable.
+  const stt = useGeminiTranscriber(
+    (t) => {
+      setAnswer((s) => (s + " " + t).trim());
+      setResult(null);
+    },
+    {
+      language,
+      title: concept?.label,
+      keyTerms: concept ? [concept.label, ...concept.keyIdeas] : [],
+    },
+  );
+  // Gemini writes each topic's quiz once; the next topic's quiz is prefetched in the background.
+  useEffect(() => {
+    if (!data || !ids || method !== "quiz" || !consent) return;
+    for (const id of [ids[index], ids[index + 1]]) {
+      const c = data.concepts.find((x) => x.id === id);
+      if (
+        !c ||
+        cachedQuiz(data, c, language) ||
+        quizRequests.current.has(c.id) ||
+        quizStatus[c.id] === "error"
+      )
+        continue;
+      quizRequests.current.add(c.id);
+      setQuizStatus((s) => ({ ...s, [c.id]: "loading" }));
+      requestReviewQuiz(
+        topicContext(c, voiceQuestion(c.label, language), language),
+        AbortSignal.timeout(30_000),
+      )
+        .then((questions) =>
+          mutate((ws) => {
+            (ws.quizzes ??= {})[c.id] = {
+              key: quizKey(c, language),
+              generatedAt: new Date().toISOString(),
+              questions,
+            };
+          }),
+        )
+        .then(
+          () =>
+            live.current &&
+            setQuizStatus((s) => {
+              const next = { ...s };
+              delete next[c.id];
+              return next;
+            }),
+          () =>
+            live.current && setQuizStatus((s) => ({ ...s, [c.id]: "error" })),
+        )
+        .finally(() => quizRequests.current.delete(c.id));
+    }
+  }, [data, ids, index, method, consent, language, quizStatus]);
+  const quiz: ReviewQuizQuestion[] | null =
+    !concept || !data
+      ? null
+      : (activeQuiz ??
+        cachedQuiz(data, concept, language) ??
+        (consent && quizStatus[concept.id] !== "error"
+          ? null
+          : localQuiz(data, concept)));
   if (!data || !ids) return <LoadState error={error} />;
   if (!data.concepts.length)
     return (
@@ -120,10 +279,43 @@ export function Review({
   const finish = () => {
     abort.current?.abort();
     speech.stop();
+    stt.cancel();
     setFinished(true);
+  };
+  const clearStudy = () => {
+    setStudyPack(null);
+    setStudyState("idle");
+    setStudied(false);
+  };
+  /** Restart the queue with specific concepts, e.g. to restudy weak topics. */
+  const restart = (conceptIds: string[]) => {
+    abort.current?.abort();
+    speech.stop();
+    stt.cancel();
+    setMethod("voice-recall");
+    setIds(conceptIds);
+    setIndex(0);
+    setCompleted([]);
+    setFinished(false);
+    setAnswer("");
+    setHints(0);
+    setRevealed(false);
+    setResult(null);
+    setMessage("");
+    setSelfScore("");
+    setShowGrade(false);
+    setQuizIndex(null);
+    clearStudy();
+    setAsked([]);
+    setNextQuestion("");
+    setActiveQuiz(null);
+    started.current = Date.now();
+    submission.current = crypto.randomUUID();
   };
   const advance = () => {
     speech.stop();
+    stt.cancel();
+    clearStudy();
     if (index + 1 >= ids.length) {
       setFinished(true);
       return;
@@ -137,29 +329,76 @@ export function Review({
     setSelfScore("");
     setShowGrade(false);
     setQuizIndex(null);
+    setAsked([]);
+    setNextQuestion("");
+    setActiveQuiz(null);
     started.current = Date.now();
     submission.current = crypto.randomUUID();
   };
   const evaluate = async () => {
     if (!concept) return;
     speech.stop();
+    if (stt.state === "recording" || stt.state === "transcribing") return;
     setBusy(true);
     setMessage("");
     abort.current = new AbortController();
     try {
-      if (method === "quiz" && quiz.length) {
-        const correct = quiz[quizIndex ?? -1]?.correct ?? false;
+      if (method === "quiz") {
+        // Checked instantly in the browser: the answer key came with the questions.
+        const q = quizQuestion;
+        if (!q || !quiz || quizIndex === null) return;
+        if (!activeQuiz) setActiveQuiz(quiz);
+        const correct = quizIndex === q.correctIndex;
         setResult({
-          ...assess(
-            correct ? concept.keyIdeas.join(" ") : "",
-            concept.keyIdeas,
+          method: cachedQuiz(data, concept, language) ? "gemini" : "deterministic",
+          score: correct ? 1 : 0,
+          covered: correct ? [q.options[q.correctIndex]] : [],
+          missing: correct ? [] : [q.options[q.correctIndex]],
+          misconceptions: correct ? [] : [q.options[quizIndex]],
+          feedback: q.explanation || "Multiple-choice check from your notes.",
+          followUp: "",
+          evidenceConfidence: 0.45,
+          ...(correct ? {} : { correctAnswer: q.options[q.correctIndex] }),
+        } as VoiceAssessment);
+      } else if (method === "voice-recall" && !consent) {
+        setShowSpeech(true);
+        setResult(
+          assess(
+            answer,
+            concept.keyIdeas.length ? concept.keyIdeas : [concept.description],
             concept.label,
           ),
-          score: correct ? 1 : 0,
-          feedback:
-            "Source-backed multiple-choice check. Choosing a statement gives weaker evidence than explaining it independently.",
-          evidenceConfidence: 0.45,
-        });
+        );
+        setMessage(
+          "This is an approximate local check. For Gemini grading, the correct answer and follow-up questions, tick “Allow Gemini speech processing” under Microphone & speech controls.",
+        );
+      } else if (method === "voice-recall") {
+        const signal = abort.current.signal;
+        try {
+          const graded = await evaluateVoice(
+            voiceContext(),
+            answer,
+            assistanceTurns(),
+            signal,
+          );
+          if (live.current) setResult(graded);
+        } catch (e) {
+          if (signal.aborted) throw e;
+          if (live.current) {
+            setResult(
+              assess(
+                answer,
+                concept.keyIdeas.length
+                  ? concept.keyIdeas
+                  : [concept.description],
+                concept.label,
+              ),
+            );
+            setMessage(
+              `${(e as Error).message} An approximate local check is shown instead.`,
+            );
+          }
+        }
       } else if (data.preferences.provider === "enhanced") {
         const response = await enhancedAssessment(
           answer,
@@ -191,18 +430,27 @@ export function Review({
     setMessage("");
     try {
       const duration = Math.round((Date.now() - started.current) / 1000),
-        score = selfScore === "" ? result.score : Number(selfScore);
+        items = [...asked, current()],
+        combined = combine(items),
+        selfScored = items.some((i) => i.selfScore !== undefined),
+        score = combined.score;
       await commitReview({
         id: submission.current,
         conceptId: concept.id,
         method,
-        result,
+        result: combined,
         answer:
-          method === "quiz" ? (quiz[quizIndex ?? -1]?.text ?? answer) : answer,
+          items.length === 1
+            ? answer
+              : items
+                  .map((i, n) => `Q${n + 1}: ${i.question}\nA: ${i.answer}`)
+                  .join("\n\n"),
+        question: items.map((i) => i.question).join(" | "),
+        selfScore: selfScored ? score : undefined,
         hints,
-        revealed,
+        // Answers given after reading a study pack are recorded as assisted practice.
+        revealed: revealed || studied,
         duration,
-        selfScore: selfScore === "" ? undefined : score,
       });
       if (live.current) {
         setCompleted((list) => [...list, { id: concept.id, score, duration }]);
@@ -231,7 +479,16 @@ export function Review({
             <span>{data.concepts.find((n) => n.id === c.id)?.label}</span>
             <span>
               {percent(c.score)}{" "}
-              {c.score < 0.7 ? "· Practice again" : "· Reviewed"}
+              {c.score < VOICE_PASS_SCORE ? (
+                <button
+                  className="text-button"
+                  onClick={() => restart([c.id])}
+                >
+                  · Study again
+                </button>
+              ) : (
+                "· Added to progress"
+              )}
             </span>
           </div>
         ))}
@@ -241,6 +498,22 @@ export function Review({
           saved reviews.
         </p>
         <div className="btn-row">
+          {completed.some((c) => c.score < VOICE_PASS_SCORE) && (
+            <button
+              className="btn btn-primary"
+              onClick={() =>
+                restart([
+                  ...new Set(
+                    completed
+                      .filter((c) => c.score < VOICE_PASS_SCORE)
+                      .map((c) => c.id),
+                  ),
+                ])
+              }
+            >
+              Restudy weak topics
+            </button>
+          )}
           <Link className="btn btn-primary" to="/app/map">
             See your map
           </Link>
@@ -253,23 +526,144 @@ export function Review({
         </div>
       </div>
     );
-  const question =
-    method === "interview"
-      ? `Apply ${concept.label} to a practical system. Explain the trade-offs and one failure case.`
-      : method === "viva"
-        ? `Explain ${concept.label}. What would happen if its key conditions were changed?`
-        : method === "teach-back"
-          ? `Teach ${concept.label} to someone who missed the lecture. Explain why it works.`
-          : method === "quiz" && quiz.length
-            ? `Which statement is supported by your notes about ${concept.label}?`
-            : `Without looking at your notes, explain ${concept.label} and its key ideas.`;
   const voice = method === "voice-recall";
-  const methodNames = {
-    "typed-recall": "Free recall",
+  const quizQuestion =
+    method === "quiz" ? (quiz?.[asked.length] ?? null) : null;
+  const question =
+    method === "quiz"
+      ? (quizQuestion?.prompt ?? `Quiz: ${concept.label}`)
+      : asked.length && nextQuestion
+        ? nextQuestion
+        : voiceQuestion(concept.label, language);
+  const questionCount = voice
+      ? ECHO_QUESTIONS_PER_TOPIC
+      : Math.max(1, quiz?.length ?? 1),
+    lastQuestion = asked.length + 1 >= questionCount;
+  function current(): AskedQuestion {
+    return {
+      question,
+      answer,
+      result: result!,
+      ...(selfScore === "" ? {} : { selfScore: Number(selfScore) }),
+    };
+  }
+  /** Gemini's follow-up targets what the learner missed; fixed localized prompts are the fallback. */
+  function followUpFor(item: AskedQuestion, number: number): string {
+    const used = new Set(
+      [...asked, item].map((a) => a.question.trim().toLowerCase()),
+    );
+    const followUp = item.result.followUp?.trim() ?? "";
+    if (
+      item.result.method === "gemini" &&
+      followUp.length > 8 &&
+      !used.has(followUp.toLowerCase())
+    )
+      return followUp.slice(0, 1000);
+    return voicePracticeQuestion(
+      concept!.label,
+      number === 1 ? "viva" : "exam",
+      language,
+    );
+  }
+  const nextQuestionStep = () => {
+    if (!result) return;
+    const item = current();
+    setNextQuestion(followUpFor(item, asked.length + 1));
+    setAsked((list) => [...list, item]);
+    stt.cancel();
+    speech.stop();
+    setAnswer("");
+    setResult(null);
+    setSelfScore("");
+    setShowGrade(false);
+    setMessage("");
+    setStudyPack(null);
+    setStudyState("idle");
+    setQuizIndex(null);
+  };
+  function voiceContext(): VoiceContext {
+    return topicContext(concept!, question, language);
+  }
+  /** Hints and revealed notes are shown to the grader as help, never as learner evidence. */
+  function assistanceTurns(): VoiceTurn[] {
+    const c = concept!,
+      turns: VoiceTurn[] = asked.map((a) => ({
+        role: "assistant" as const,
+        text: `Earlier question (already asked; do not repeat as followUp): ${a.question}`.slice(
+          0,
+          4000,
+        ),
+      }));
+    if (hints >= 1)
+      turns.push({
+        role: "assistant",
+        text: `Hint: ${c.keyIdeas[0]?.split(/\s+/).slice(0, 5).join(" ") ?? c.label}`,
+      });
+    if (hints >= 2)
+      turns.push({ role: "assistant", text: c.keyIdeas[0] ?? c.description });
+    if (revealed || studied)
+      turns.push({
+        role: "assistant",
+        text: `Notes shown to the learner: ${c.description}`.slice(0, 4000),
+      });
+    return turns;
+  }
+  const passed =
+    !!result &&
+    (selfScore !== ""
+      ? Number(selfScore) >= VOICE_PASS_SCORE
+      : voiceRecallPassed(result));
+  const correctAnswer = (result as VoiceAssessment | null)?.correctAnswer;
+  const topic = result && lastQuestion ? combine([...asked, current()]) : null,
+    topicPassed =
+      !!topic &&
+      (asked.some((a) => a.selfScore !== undefined) || selfScore !== ""
+        ? topic.score >= VOICE_PASS_SCORE
+        : voiceRecallPassed(topic));
+  const study = async () => {
+    if (!result || studyState === "loading") return;
+    if (!consent) {
+      setShowSpeech(true);
+      setMessage(
+        "Study material is written by Gemini. Allow Gemini processing first.",
+      );
+      return;
+    }
+    setStudyState("loading");
+    setMessage("");
+    abort.current = new AbortController();
+    const signal = abort.current.signal;
+    try {
+      const pack = await requestStudyPack(voiceContext(), answer, result, signal);
+      if (live.current) {
+        setStudyPack(pack);
+        setStudied(true);
+        setStudyState("idle");
+      }
+    } catch (e) {
+      if (live.current && !signal.aborted) {
+        setStudyState("error");
+        setMessage(
+          `${(e as Error).message} You can still use Reveal notes to restudy.`,
+        );
+      }
+    }
+  };
+  const tryAgain = () => {
+    // A retry after seeing the correct answer is assisted practice, not independent recall.
+    if (result && !passed) setStudied(true);
+    stt.cancel();
+    setAnswer("");
+    setResult(null);
+    setSelfScore("");
+    setShowGrade(false);
+    setMessage("");
+  };
+  const stepped = voice || !!quizQuestion,
+    recording = stt.state === "recording",
+    transcribing = stt.state === "transcribing";
+  const methodNames: Record<ActiveMethod, string> = {
     "voice-recall": "Echo",
-    "teach-back": "Teach-back",
-    viva: "Viva",
-    interview: "Interview",
     quiz: "Quiz",
   };
   const togglePause = () => {
@@ -290,9 +684,12 @@ export function Review({
           <select
             aria-label="Review method"
             value={method}
-            disabled={busy || !!result}
+            disabled={
+              busy || !!result || recording || transcribing || !!asked.length
+            }
             onChange={(e) => {
               speech.stop();
+              stt.cancel();
               setMethod(e.target.value as ActiveMethod);
               setQuizIndex(null);
             }}
@@ -306,6 +703,7 @@ export function Review({
           <span>
             {" "}
             · {index + 1} of {ids.length}
+            {voice && ` · Question ${asked.length + 1} of ${questionCount}`}
           </span>
         </div>
         <button
@@ -331,49 +729,122 @@ export function Review({
           {voice && (
             <button
               className="text-button echo-replay"
+              disabled={recording || transcribing}
               onClick={() => speech.speak(question)}
             >
               <InterfaceIcon name="sound" size={15} /> Replay question
             </button>
           )}
-          {method === "quiz" && quiz.length ? (
-            <fieldset className="quiz-options">
-              <legend className="sr-only">
-                Choose the supported statement
-              </legend>
-              {quiz.map((o, i) => (
-                <label
-                  key={i}
-                  className={
-                    "quiz-choice" + (quizIndex === i ? " selected" : "")
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="recall-option"
-                    checked={quizIndex === i}
-                    onChange={() => setQuizIndex(i)}
-                    disabled={busy || !!result}
-                  />
-                  {o.text}
-                </label>
-              ))}
-            </fieldset>
+          {method === "quiz" ? (
+            quizQuestion ? (
+              <fieldset className="quiz-options">
+                <legend className="sr-only">Choose the correct answer</legend>
+                {quizQuestion.options.map((o, i) => (
+                  <label
+                    key={`${asked.length}-${i}`}
+                    className={
+                      "quiz-choice" +
+                      (quizIndex === i ? " selected" : "") +
+                      (result && i === quizQuestion.correctIndex
+                        ? " correct"
+                        : "") +
+                      (result && quizIndex === i && i !== quizQuestion.correctIndex
+                        ? " wrong"
+                        : "")
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="recall-option"
+                      checked={quizIndex === i}
+                      onChange={() => {
+                        setQuizIndex(i);
+                        setAnswer(o);
+                      }}
+                      disabled={busy || !!result}
+                    />
+                    {o}
+                  </label>
+                ))}
+                {!consent &&
+                  !activeQuiz &&
+                  !cachedQuiz(data, concept, language) && (
+                    <label className="check-line help-text">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />
+                      These are offline questions. Allow Gemini to write
+                      better questions from this topic’s notes.
+                    </label>
+                  )}
+              </fieldset>
+            ) : (
+              <div className="quiz-pending" role="status">
+                {consent && quizStatus[concept.id] !== "error" ? (
+                  <p>
+                    <span className="spinner" aria-hidden="true" /> Gemini is
+                    writing questions from your notes…
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      {quizStatus[concept.id] === "error"
+                        ? "Gemini could not write questions just now, and there are not enough other topics for an offline quiz."
+                        : "Let Gemini write at least 3 questions on this topic from your notes."}
+                    </p>
+                    {quizStatus[concept.id] === "error" ? (
+                      <button
+                        className="btn"
+                        onClick={() =>
+                          setQuizStatus((s) => {
+                            const next = { ...s };
+                            delete next[concept.id];
+                            return next;
+                          })
+                        }
+                      >
+                        Retry
+                      </button>
+                    ) : (
+                      <label className="check-line">
+                        <input
+                          type="checkbox"
+                          checked={consent}
+                          onChange={(e) => setConsent(e.target.checked)}
+                        />
+                        Allow Gemini to write quiz questions. This topic’s
+                        notes are sent to Google Gemini.
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
+            )
           ) : (
             <>
-              {voice && speech.state === "listening" && (
-                <canvas
-                  className="voice-wave"
-                  width={600}
-                  height={90}
-                  ref={speech.canvas}
-                  aria-label="Live microphone amplitude"
-                />
+              {voice && recording && (
+                <div className="echo-recording">
+                  <div
+                    className="voice-input-meter"
+                    role="meter"
+                    aria-label="Microphone input level"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(stt.level * 100)}
+                  >
+                    <span style={{ width: `${Math.round(stt.level * 100)}%` }} />
+                  </div>
+                  <span className="help-text">
+                    {stt.seconds}s of {stt.maxSeconds}s
+                  </span>
+                </div>
               )}
               <textarea
                 className={voice ? "echo-transcript" : "recall-answer"}
                 aria-label="Your answer or corrected transcript"
-                disabled={busy}
+                disabled={busy || recording || transcribing}
                 rows={voice ? 4 : 6}
                 value={answer}
                 maxLength={20000}
@@ -404,7 +875,7 @@ export function Review({
           {revealed && <blockquote>{concept.description}</blockquote>}
           {
             <div className={voice ? "echo-actions" : "recall-answer-actions"}>
-              {voice ? (
+              {voice && (
                 <button
                   className="btn btn-quiet"
                   aria-label="Request hint"
@@ -416,46 +887,29 @@ export function Review({
                 >
                   <InterfaceIcon name="hint" />
                 </button>
-              ) : (
-                <button
-                  className="btn btn-quiet"
-                  onClick={() => setShowSpeech(!showSpeech)}
-                >
-                  <InterfaceIcon name="mic" size={16} /> Speak
-                </button>
-              )}
-              {!voice && (
-                <button
-                  className="btn btn-quiet"
-                  aria-label="Request hint"
-                  disabled={busy || !!result || hints >= 2}
-                  onClick={() => {
-                    speech.stop();
-                    setHints((h) => h + 1);
-                  }}
-                >
-                  <InterfaceIcon name="hint" size={16} /> Hint
-                </button>
               )}
               <button
                 className={
                   voice ? "btn btn-primary echo-done" : "btn btn-primary"
                 }
                 aria-label={
-                  voice && answer.trim().length < 3
-                    ? "Start voice recall"
-                    : "Assess my answer"
+                  voice && recording
+                    ? "Stop recording and transcribe"
+                    : voice && answer.trim().length < 3
+                      ? "Start voice recall"
+                      : "Assess my answer"
                 }
                 disabled={
                   busy ||
-                  (!voice &&
-                    (method === "quiz" && quiz.length
-                      ? quizIndex === null
-                      : answer.trim().length < 3))
+                  transcribing ||
+                  stt.state === "requesting-permission" ||
+                  (voice && !!result && !recording) ||
+                  (!voice && (!quizQuestion || quizIndex === null || !!result))
                 }
                 onClick={() => {
-                  if (voice && answer.trim().length < 3) {
-                    if (consent) void speech.start(true);
+                  if (voice && recording) void stt.finish();
+                  else if (voice && answer.trim().length < 3) {
+                    if (consent) void stt.start(true);
                     else setShowSpeech(true);
                   } else void evaluate();
                 }}
@@ -463,9 +917,13 @@ export function Review({
                 {busy
                   ? "Checking…"
                   : voice
-                    ? answer.trim().length < 3
-                      ? "Start"
-                      : "Done"
+                    ? transcribing
+                      ? "Transcribing…"
+                      : recording
+                        ? "Done speaking"
+                        : answer.trim().length < 3
+                          ? "Start"
+                          : "Check"
                     : "Check"}
               </button>
               {voice && (
@@ -474,6 +932,7 @@ export function Review({
                   aria-label="Type instead"
                   onClick={() => {
                     speech.stop();
+                    stt.cancel();
                     document
                       .querySelector<HTMLTextAreaElement>(".echo-transcript")
                       ?.focus();
@@ -486,12 +945,14 @@ export function Review({
           }
           {voice && (
             <p className="echo-state">
-              <span
-                className={speech.state === "listening" ? "listening-dot" : ""}
-              />
-              {speech.state === "listening"
-                ? "Listening… take your time."
-                : "Start the microphone when you’re ready."}
+              <span className={recording ? "listening-dot" : ""} />
+              {recording
+                ? "Recording… take your time, then press Done speaking."
+                : transcribing
+                  ? "Gemini is transcribing your answer…"
+                  : stt.state === "requesting-permission"
+                    ? "Waiting for microphone permission…"
+                    : "Start the microphone when you’re ready."}
             </p>
           )}
           {(showSpeech || voice) && (
@@ -503,21 +964,34 @@ export function Review({
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
                 />
-                Allow browser speech processing. Audio may go to your browser’s
-                speech provider. No recording is retained.
+                {voice
+                  ? "Allow Gemini speech processing. Your recording, this topic’s notes and your answer are sent to Google Gemini for transcription, grading and study help. No recording is retained."
+                  : "Allow browser speech processing. Audio may go to your browser’s speech provider. No recording is retained."}
               </label>
               <div className="btn-row">
                 <button
                   className="btn"
-                  disabled={!!result || speech.state === "listening"}
-                  onClick={() => void speech.start(consent)}
+                  disabled={
+                    !!result ||
+                    (voice
+                      ? recording || transcribing
+                      : speech.state === "listening")
+                  }
+                  onClick={() =>
+                    voice ? void stt.start(consent) : void speech.start(consent)
+                  }
                 >
                   Start microphone
                 </button>
-                <button className="btn" onClick={speech.stop}>
+                <button
+                  className="btn"
+                  onClick={() =>
+                    voice && recording ? void stt.finish() : speech.stop()
+                  }
+                >
                   Stop microphone / type
                 </button>
-                <span role="status">{speech.state}</span>
+                <span role="status">{voice ? stt.state : speech.state}</span>
               </div>
               {!voice && speech.state === "listening" && (
                 <canvas
@@ -530,9 +1004,9 @@ export function Review({
               )}
             </details>
           )}
-          {speech.error && (
+          {(voice ? stt.error : speech.error) && (
             <p className="note note-info" role="status">
-              {speech.error}
+              {voice ? stt.error : speech.error}
             </p>
           )}
           {result && (
@@ -560,22 +1034,115 @@ export function Review({
                   </span>
                 ))}
               </div>
-              <p className="assessment-followup">{result.followUp}</p>
+              {!voice && (
+                <p className="assessment-followup">{result.followUp}</p>
+              )}
+              {stepped && (
+                <p
+                  className={`note ${passed ? "note-ok" : "note-info"} recall-outcome`}
+                  role="status"
+                >
+                  <strong>
+                    {voice
+                      ? passed
+                        ? "Accurate recall."
+                        : "Not accurate yet."
+                      : passed
+                        ? "Correct."
+                        : "Not quite."}
+                  </strong>{" "}
+                  {!lastQuestion
+                    ? passed
+                      ? "Go on to the next question."
+                      : voice
+                        ? "Read the correct answer below. You can try again, study the topic, or go on to the next question."
+                        : "The correct answer is below. Go on when you’re ready."
+                    : topicPassed
+                      ? `Topic score ${percent(topic!.score)} across ${questionCount} questions. Add it to Progress to strengthen this memory.`
+                      : `Topic score ${percent(topic!.score)} across ${questionCount} questions. Study the gaps and try again, or save it as needing practice so it comes back sooner.`}
+                </p>
+              )}
+              {stepped && !passed && (
+                <section className="correct-answer" aria-label="Correct answer">
+                  <h3>Correct answer</h3>
+                  <p>{correctAnswer ?? concept.description}</p>
+                  {!voice && result.feedback && (
+                    <p className="help-text">{result.feedback}</p>
+                  )}
+                  {voice && !correctAnswer && (
+                    <p className="help-text">
+                      Shown from your notes because Gemini grading was
+                      unavailable.
+                    </p>
+                  )}
+                </section>
+              )}
               <div className="btn-row">
-                <button
-                  className="btn btn-primary"
-                  aria-label="Save review and continue"
-                  disabled={busy}
-                  onClick={() => void save()}
-                >
-                  Save & next
-                </button>
-                <button
-                  className="btn btn-quiet"
-                  onClick={() => setShowGrade(!showGrade)}
-                >
-                  Score it myself
-                </button>
+                {!voice && !consent && lastQuestion && !topicPassed && (
+                  <label className="check-line">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    Allow Gemini to write study material. This topic’s notes
+                    and your answers are sent to Google Gemini.
+                  </label>
+                )}
+                {(voice ? !passed : stepped && lastQuestion && !topicPassed) && (
+                  <>
+                    <button
+                      className={`btn ${lastQuestion && !topicPassed ? "btn-primary" : ""}`}
+                      disabled={busy || studyState === "loading" || !!studyPack}
+                      onClick={() => void study()}
+                    >
+                      {studyState === "loading"
+                        ? "Preparing study material…"
+                        : studyState === "error"
+                          ? "Retry study material"
+                          : "Study this topic"}
+                    </button>
+                    {voice && (
+                      <button
+                        className="btn"
+                        disabled={busy}
+                        onClick={tryAgain}
+                      >
+                        Try again
+                      </button>
+                    )}
+                  </>
+                )}
+                {stepped && !lastQuestion ? (
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={nextQuestionStep}
+                  >
+                    Next question
+                  </button>
+                ) : (
+                  <button
+                    className={`btn ${!stepped || topicPassed ? "btn-primary" : "btn-quiet"}`}
+                    aria-label="Save review and continue"
+                    disabled={busy}
+                    onClick={() => void save()}
+                  >
+                    {!stepped
+                      ? "Save & next"
+                      : topicPassed
+                        ? "Add to progress"
+                        : "Save attempt & next"}
+                  </button>
+                )}
+                {voice && (
+                  <button
+                    className="btn btn-quiet"
+                    onClick={() => setShowGrade(!showGrade)}
+                  >
+                    Score it myself
+                  </button>
+                )}
               </div>
               {showGrade && (
                 <label className="field">
@@ -619,6 +1186,18 @@ export function Review({
                 </button>
               </details>
             </section>
+          )}
+          {voice && studyPack && (
+            <>
+              <StudyPack pack={studyPack} />
+              {result && !passed && (
+                <div className="btn-row">
+                  <button className="btn btn-primary" onClick={tryAgain}>
+                    I’ve studied it — try again
+                  </button>
+                </div>
+              )}
+            </>
           )}
           <details className="session-options">
             <summary>Session options</summary>

@@ -1,3 +1,4 @@
+import { VOICE_RECORDING_SAMPLE_RATE } from "../../../shared/voice";
 export function pcm16(samples: Float32Array): Uint8Array {
   const bytes = new Uint8Array(samples.length * 2);
   const view = new DataView(bytes.buffer);
@@ -25,6 +26,49 @@ export function decodePcm16(base64: string): Float32Array<ArrayBuffer> {
     { length: bytes.length / 2 },
     (_, i) => view.getInt16(i * 2, true) / 32768,
   );
+}
+
+/** Averages input samples down to the target rate (the browser may ignore a 16 kHz request). */
+export function downsample(
+  samples: Float32Array,
+  from: number,
+  to = VOICE_RECORDING_SAMPLE_RATE,
+): Float32Array {
+  if (from <= to) return samples;
+  const ratio = from / to,
+    out = new Float32Array(Math.floor(samples.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const start = Math.floor(i * ratio),
+      end = Math.min(samples.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += samples[j];
+    out[i] = sum / Math.max(1, end - start);
+  }
+  return out;
+}
+
+/** Mono 16-bit PCM WAV, the format sent to Gemini for transcription. */
+export function encodeWav(samples: Float32Array, sampleRate: number) {
+  const pcm = pcm16(samples),
+    bytes = new Uint8Array(44 + pcm.length),
+    view = new DataView(bytes.buffer);
+  const text = (offset: number, value: string) =>
+    [...value].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  view.setUint32(4, 36 + pcm.length, true);
+  text(8, "WAVE");
+  text(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, "data");
+  view.setUint32(40, pcm.length, true);
+  bytes.set(pcm, 44);
+  return bytes;
 }
 
 /** Owns all audio resources for one explicitly started conversation. */

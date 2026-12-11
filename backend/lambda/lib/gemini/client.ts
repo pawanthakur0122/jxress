@@ -2,7 +2,11 @@
 // repairs the result in code, and retries transient failures with bounded backoff.
 // Permanent access/model errors and quota errors are reported without an immediate retry.
 
-import { GoogleGenAI, type Schema } from "@google/genai";
+import {
+  GoogleGenAI,
+  type GenerateContentParameters,
+  type Schema,
+} from "@google/genai";
 import { HttpError, describeError } from "../http";
 
 export { Type } from "@google/genai";
@@ -21,6 +25,8 @@ export interface GenerateJsonOptions<T> {
   name: string;
   system: string;
   prompt: string;
+  /** Multimodal request contents (for example inline audio). Replaces prompt when given. */
+  contents?: GenerateContentParameters["contents"];
   schema: Schema;
   /** Validates and repairs the parsed JSON. Throw InvalidOutputError to trigger the retry. */
   validate: (raw: unknown) => T;
@@ -70,7 +76,7 @@ async function callOnce<T>(
   const request = (withThinkingConfig: boolean) =>
     getClient().models.generateContent({
       model,
-      contents: opts.prompt,
+      contents: opts.contents ?? opts.prompt,
       config: {
         systemInstruction: opts.system,
         responseMimeType: "application/json",

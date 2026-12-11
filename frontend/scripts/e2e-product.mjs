@@ -107,18 +107,25 @@ try {
     .filter({ hasText: "Database indexing" })
     .click();
   await page.getByRole("link", { name: "Start recall", exact: true }).click();
-  await page
-    .getByLabel("Your answer or corrected transcript", { exact: true })
-    .fill(first.description);
-  await page
-    .getByRole("button", { name: "Assess my answer", exact: true })
-    .click();
-  await page.getByRole("region", { name: "Assessment feedback" }).waitFor();
-  assert.equal(
-    (await workspace()).reviews.length,
-    0,
-    "evaluation must not commit evidence",
-  );
+  // Echo asks three questions per topic and saves the topic once.
+  for (let question = 1; question <= 3; question++) {
+    await page
+      .getByLabel("Your answer or corrected transcript", { exact: true })
+      .fill(first.description);
+    await page
+      .getByRole("button", { name: "Assess my answer", exact: true })
+      .click();
+    await page.getByRole("region", { name: "Assessment feedback" }).waitFor();
+    assert.equal(
+      (await workspace()).reviews.length,
+      0,
+      "evaluation must not commit evidence",
+    );
+    if (question < 3)
+      await page
+        .getByRole("button", { name: "Next question", exact: true })
+        .click();
+  }
   await page
     .getByRole("button", { name: "Save review and continue", exact: true })
     .dblclick();
@@ -219,12 +226,18 @@ try {
   await page.getByRole("button", { name: "Request hint", exact: true }).click();
   await page.locator(".session-options summary").click();
   await page.getByRole("button", { name: "Reveal notes", exact: true }).click();
-  await page
-    .getByLabel("Your answer or corrected transcript", { exact: true })
-    .fill("I cannot recall the full answer.");
-  await page
-    .getByRole("button", { name: "Assess my answer", exact: true })
-    .click();
+  for (let question = 1; question <= 3; question++) {
+    await page
+      .getByLabel("Your answer or corrected transcript", { exact: true })
+      .fill("I cannot recall the full answer.");
+    await page
+      .getByRole("button", { name: "Assess my answer", exact: true })
+      .click();
+    if (question < 3)
+      await page
+        .getByRole("button", { name: "Next question", exact: true })
+        .click();
+  }
   await page
     .getByRole("button", { name: "Score it myself", exact: true })
     .click();

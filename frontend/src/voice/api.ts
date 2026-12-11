@@ -4,7 +4,15 @@ import { workspaceId } from "../local/identity";
 import {
   isVoiceAssessment,
   isConversationAssessment,
+  isReviewQuiz,
+  isVoiceStudyPack,
+  type ReviewQuizQuestion,
+  isVoiceTranscription,
+  type VoiceAssessment,
   type VoiceContext,
+  type VoiceLanguage,
+  type VoiceStudyPack,
+  type VoiceTranscription,
   type VoiceSessionToken,
   type VoiceTurn,
 } from "../../../shared/voice";
@@ -139,6 +147,83 @@ export async function evaluateConversation(
   if (!isConversationAssessment(data.result))
     throw new VoiceRequestError(
       "Gemini returned an invalid conversation assessment. Your transcript is kept; please retry.",
+    );
+  return data.result;
+}
+
+export async function transcribeRecording(
+  input: {
+    audio: string;
+    language: VoiceLanguage;
+    title?: string;
+    keyTerms?: string[];
+  },
+  signal: AbortSignal,
+): Promise<VoiceTranscription> {
+  const data = await request(
+    "transcribe",
+    {
+      consent: true,
+      mimeType: "audio/wav",
+      audio: input.audio,
+      language: input.language,
+      title: input.title?.slice(0, 100),
+      keyTerms: (input.keyTerms ?? [])
+        .slice(0, 12)
+        .map((t) => t.slice(0, 200)),
+    },
+    AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+  );
+  if (!isVoiceTranscription(data.result))
+    throw new VoiceRequestError(
+      "Gemini returned an unusable transcript. Record again or type your answer.",
+    );
+  return data.result;
+}
+
+export async function requestStudyPack(
+  context: VoiceContext,
+  answer: string,
+  assessment: Pick<
+    VoiceAssessment,
+    "score" | "covered" | "missing" | "misconceptions"
+  >,
+  signal: AbortSignal,
+): Promise<VoiceStudyPack> {
+  const data = await request(
+    "study",
+    {
+      consent: true,
+      context,
+      answer: answer.slice(0, 20000),
+      assessment: {
+        score: assessment.score,
+        covered: assessment.covered.slice(0, 20),
+        missing: assessment.missing.slice(0, 20),
+        misconceptions: assessment.misconceptions.slice(0, 20),
+      },
+    },
+    AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+  );
+  if (!isVoiceStudyPack(data.result))
+    throw new VoiceRequestError(
+      "Gemini returned unusable study material. Please retry.",
+    );
+  return data.result;
+}
+
+export async function requestReviewQuiz(
+  context: VoiceContext,
+  signal: AbortSignal,
+): Promise<ReviewQuizQuestion[]> {
+  const data = await request(
+    "quiz",
+    { consent: true, context },
+    AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
+  );
+  if (!isReviewQuiz(data.result))
+    throw new VoiceRequestError(
+      "Gemini returned unusable quiz questions. Please retry.",
     );
   return data.result;
 }

@@ -5,7 +5,10 @@ import {
   voiceSessionSchema,
   voiceEvaluationSchema,
   voiceClosingSchema,
+  voiceTranscribeSchema,
+  voiceStudySchema,
 } from "./voice";
+import { VOICE_MAX_AUDIO_BASE64 } from "../../shared/voice";
 import { ownerOf } from "./auth";
 import { HttpError, describeError } from "../lambda/lib/http";
 import { geminiFailure } from "../lambda/lib/gemini/client";
@@ -35,6 +38,9 @@ export async function handleVoiceRoutes(
         "/api/v1/voice/evaluate",
         "/api/v1/voice/conversation/evaluate",
         "/api/v1/voice/closing",
+        "/api/v1/voice/transcribe",
+        "/api/v1/voice/study",
+        "/api/v1/voice/quiz",
       ].includes(path)
     ) {
       reply(404, { error: "not_found" });
@@ -48,13 +54,19 @@ export async function handleVoiceRoutes(
       );
     const chunks: Buffer[] = [];
     let bytes = 0;
+    const limit =
+      path === "/api/v1/voice/transcribe"
+        ? VOICE_MAX_AUDIO_BASE64 + 16_000
+        : 512_000;
     for await (const chunk of req) {
       bytes += chunk.length;
-      if (bytes > 512_000)
+      if (bytes > limit)
         throw new HttpError(
           413,
           "request_too_large",
-          "This voice transcript is too long. Start a new question.",
+          path === "/api/v1/voice/transcribe"
+            ? "This recording is too long. Record a shorter answer."
+            : "This voice transcript is too long. Start a new question.",
         );
       chunks.push(chunk);
     }
@@ -68,7 +80,37 @@ export async function handleVoiceRoutes(
         "Invalid voice-session request.",
       );
     }
-    if (path.endsWith("/session")) {
+    if (path === "/api/v1/voice/transcribe") {
+      const parsed = voiceTranscribeSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Send a supported recording with consent and a supported language.",
+        );
+      reply(200, { result: await service.transcribe(owner, parsed.data) });
+    } else if (path === "/api/v1/voice/quiz") {
+      const parsed = voiceSessionSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Provide the topic and its notes with consent.",
+        );
+      reply(200, { result: await service.quiz(owner, parsed.data.context) });
+    } else if (path === "/api/v1/voice/study") {
+      const parsed = voiceStudySchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Provide the topic, its notes and the assessed gaps with consent.",
+        );
+      const { context, answer, assessment } = parsed.data;
+      reply(200, {
+        result: await service.study(owner, context, answer, assessment),
+      });
+    } else if (path.endsWith("/session")) {
       const parsed = voiceSessionSchema.safeParse(raw);
       if (!parsed.success)
         throw new HttpError(
