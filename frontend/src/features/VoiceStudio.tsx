@@ -127,7 +127,6 @@ export function VoiceStudio() {
         topics,
       }
     : null;
-  const fromPaper = !!topics[0]?.paperQuestions?.length;
   const busy = preparing || phase === "evaluating" || live.finalizing,
     connecting = ["requesting-permission", "connecting"].includes(live.state);
   useEffect(() => {
@@ -474,36 +473,25 @@ export function VoiceStudio() {
       />
     );
   return (
-    <div className="feature-page voice-studio">
-      <header className="voice-studio-header">
-        <div>
-          <p className="recall-section-index">
-            VOICE STUDIO ·{" "}
-            {VOICE_CATEGORIES.find((c) => c.id === practice.category)?.label}
-          </p>
-          <h1>Let’s talk it through.</h1>
-          <p className="lede">
-            {practice.courseName} · Answer, ask questions, and interrupt
-            naturally. Scores appear only after you stop.
-          </p>
-        </div>
+    <div className="feature-page voice-studio voice-session">
+      <header className="voice-session-header">
+        <p className="recall-section-index">VOICE STUDIO</p>
+        <h1>{practice.courseName}</h1>
+        <p className="voice-session-context">
+          {VOICE_CATEGORIES.find((c) => c.id === practice.category)?.label}
+          <span aria-hidden="true"> · </span>
+          {practice.selectedTopics.map((t) => t.label).join(" · ")}
+        </p>
       </header>
-      <div className="voice-session-toolbar">
-        <span>{practice.selectedTopics.map((t) => t.label).join(" · ")}</span>
-        <span>English · हिन्दी · ಕನ್ನಡ · తెలుగు</span>
-      </div>
-      <section className="voice-question-card" aria-label="Starting question">
-        <span className="voice-concept-label">
-          {fromPaper ? "From your exam paper" : "Starting question"}
-        </span>
-        <h2 className="recall-question" lang={fromPaper ? undefined : language}>
+      <section className="voice-session-question" aria-label="Starting question">
+        <p className="voice-concept-label">
+          {topics[0]?.paperQuestions?.length
+            ? "From your exam paper"
+            : "Starting question"}
+        </p>
+        <h2 lang={topics[0]?.paperQuestions?.length ? undefined : language}>
           {context.question}
         </h2>
-        <p>
-          {fromPaper
-            ? `Gemini asks the ${topics.reduce((n, t) => n + (t.paperQuestions?.length ?? 0), 0)} questions saved from your exam papers first, word for word, then follows up.`
-            : "Gemini asks follow-ups and answers your questions during the conversation."}
-        </p>
       </section>
       <div className="voice-studio-grid">
         <section
@@ -546,12 +534,21 @@ export function VoiceStudio() {
               ))
             ) : (
               <div className="voice-conversation-empty">
-                <p>
-                  Start the conversation. Gemini will ask the first question,
-                  listen to your answer, and reply.
-                </p>
+                <svg
+                  width="36"
+                  height="36"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  aria-hidden="true"
+                >
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
+                </svg>
+                <p>Ready to talk it through?</p>
                 <p className="help-text">
-                  You can ask Gemini to explain anything in the selected notes.
+                  Start with a question. Learn at your pace.
                 </p>
               </div>
             )}
@@ -598,7 +595,7 @@ export function VoiceStudio() {
               </button>
             ) : (
               <button
-                className="btn btn-primary"
+                className="btn"
                 disabled={busy}
                 onClick={() => void stopAndEvaluate()}
               >
@@ -623,12 +620,11 @@ export function VoiceStudio() {
               }}
             />
             I allow my selected notes and microphone audio to be sent to Google
-            Gemini. Final assessed answers and results are saved to my workspace
-            when I stop.
+            Gemini.
           </label>
           <p className="help-text">
-            ReCall does not save raw audio. Headphones help prevent speaker
-            feedback. <Link to="/privacy">Privacy</Link>
+            No audio recording is saved. Results appear when you stop.{" "}
+            <Link to="/privacy">Privacy</Link>
           </p>
           {live.error && (
             <p role="status" className="note note-info">
@@ -660,32 +656,26 @@ export function VoiceStudio() {
             </form>
           )}
         </section>
-        <section className="voice-answer panel" aria-label="Your explanation">
-          <h2>Your words</h2>
-          <p className="help-text">
-            This transcript contains your speech and typed messages. Gemini’s
-            replies stay in the conversation. No grading happens while you talk.
-          </p>
+        <details className="voice-answer" open={!!message || undefined}>
+          <summary>
+            Your transcript <span>View or type an answer</span>
+          </summary>
           <textarea
             aria-label="Your answer or corrected transcript"
-            rows={12}
+            rows={4}
             maxLength={20000}
             value={answer}
             disabled={busy || live.connected || connecting || !!pending.current}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Your words appear here as you speak. You can also type an explanation before stopping."
+            placeholder="Speak naturally, or type your answer here…"
           />
-          <p className="help-text">
-            Click Stop conversation when you are finished. The last audio
-            samples and delayed words are collected before the conversation is
-            assessed against your notes.
-          </p>
+
           {message && (
             <p className="note note-error" role="alert">
               {message}
             </p>
           )}
-        </section>
+        </details>
       </div>
     </div>
   );

@@ -2,6 +2,78 @@
   max-width: 1280px;
   margin-inline: auto;
 }
+.voice-session {
+  max-width: 960px;
+}
+.voice-session-header {
+  margin-bottom: 28px;
+}
+.voice-session-header h1 {
+  font-size: 26px;
+}
+.voice-session-context {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.voice-session-question {
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+.voice-session-question h2 {
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.voice-session .voice-studio-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.voice-session .voice-conversation {
+  background: transparent;
+  border-color: var(--hairline);
+}
+.voice-session .voice-conversation-log {
+  min-height: 260px;
+  max-height: 45vh;
+}
+.voice-session .voice-conversation-empty {
+  padding: 54px 12px;
+}
+.voice-session .voice-conversation-empty svg {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.voice-session .voice-conversation-empty > p:first-of-type {
+  color: var(--ink);
+  font-size: 18px;
+}
+.voice-session .voice-answer {
+  border-top: 1px solid var(--hairline);
+  padding-top: 16px;
+}
+.voice-answer summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink);
+}
+.voice-answer summary span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 10px;
+}
+.voice-session .voice-answer textarea {
+  min-height: 130px;
+  margin-bottom: 0;
+}
 .voice-studio-header,
 .voice-session-toolbar,
 .voice-conversation-heading {
@@ -329,10 +401,24 @@
   }
 }
 
-.voice-chat-message { display: flex; gap: 12px; align-items: end; margin-top: 20px; }
-.voice-chat-message .field { flex: 1; min-width: 0; }
-.voice-chat-message input { width: 100%; }
-@media(max-width:520px){ .voice-chat-message { flex-wrap: wrap; } }
+.voice-chat-message {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  margin-top: 20px;
+}
+.voice-chat-message .field {
+  flex: 1;
+  min-width: 0;
+}
+.voice-chat-message input {
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .voice-chat-message {
+    flex-wrap: wrap;
+  }
+}
 
 /* Exam preparation: topics with saved exam-paper questions. */
 .voice-paper-tag {

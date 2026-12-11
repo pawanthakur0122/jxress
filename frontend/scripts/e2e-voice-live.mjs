@@ -387,6 +387,7 @@ try {
   );
   failEvaluation = true;
   await begin(1);
+  await page.getByText("Your transcript", { exact: false }).click();
   await page
     .getByLabel("Your answer or corrected transcript", { exact: true })
     .fill(examples["en-IN"]);
