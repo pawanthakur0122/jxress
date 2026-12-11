@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: recall-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: AI_HOST
+        value: 0.0.0.0
+      - key: AI_REQUIRE_AUTH
+        value: "true"
+      - key: APP_ORIGINS
+        value: https://pawanthakur0122.github.io
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_FREE_TIER_ACK
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_LIVE_MODEL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: AI_DAILY_LIMIT
+        value: "25"
+      - key: VOICE_DAILY_SESSION_LIMIT
+        value: "10"
+      - key: INGEST_TEXT_PROVIDER
+        value: browser

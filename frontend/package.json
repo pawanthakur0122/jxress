@@ -14,6 +14,7 @@
     "test:product": "node scripts/check-browser.mjs product",
     "test:supabase": "node scripts/check-browser.mjs supabase",
     "test:offline": "node scripts/check-browser.mjs offline",
+    "test:pages": "node scripts/check-pages.mjs",
     "format:product": "prettier --write src/features src/local src/voice src/product.css ../shared ../backend/product ../backend/tests/product",
     "test:voice": "node scripts/check-browser.mjs voice-live"
   },

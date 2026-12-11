@@ -7,6 +7,7 @@ import {
   useWorkspace,
 } from "../local/store";
 import { EmptyState, LoadState, percent } from "./common";
+import { appPath } from "../lib/urls";
 export function Library() {
   const { data, error } = useWorkspace(),
     [params] = useSearchParams(),
@@ -64,7 +65,7 @@ export function Library() {
                     void mutate((w) => {
                       w.draft = c.text;
                     })
-                      .then(() => location.assign("/app/notes"))
+                      .then(() => location.assign(appPath("app/notes")))
                       .catch((e) => setMessage(e.message))
                   }
                 >

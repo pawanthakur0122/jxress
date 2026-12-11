@@ -1,4 +1,5 @@
 import { VOICE_RECORDING_SAMPLE_RATE } from "../../../shared/voice";
+import { appPath } from "../lib/urls";
 export function pcm16(samples: Float32Array): Uint8Array {
   const bytes = new Uint8Array(samples.length * 2);
   const view = new DataView(bytes.buffer);
@@ -124,7 +125,7 @@ export class LiveAudio {
     }
     this.stream = stream;
     this.moduleReady ??= this.context.audioWorklet.addModule(
-      "/voice-capture-worklet.js",
+      appPath("voice-capture-worklet.js"),
     );
     await this.moduleReady;
     if (this.disposed || version !== this.inputVersion) {

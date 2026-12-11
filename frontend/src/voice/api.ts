@@ -1,6 +1,7 @@
 import { auth } from "../auth";
 import { USE_SUPABASE } from "../config";
 import { workspaceId } from "../local/identity";
+import { aiUrl } from "../lib/urls";
 import { isPaperAnalysis, type PaperAnalysis } from "../../../shared/paper";
 import {
   isVoiceAssessment,
@@ -27,7 +28,7 @@ async function request(path: string, body: unknown, signal: AbortSignal) {
     throw new VoiceRequestError("Sign in again before using Voice Studio.");
   let response: Response;
   try {
-    response = await fetch(`/api/v1/voice/${path}`, {
+    response = await fetch(aiUrl(`/api/v1/voice/${path}`), {
       method: "POST",
       signal,
       headers: {

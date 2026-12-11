@@ -1,5 +1,8 @@
 import { assess, type Assessment } from "../../../shared/intelligence";
 import type { LocalConcept } from "./types";
+import { aiUrl } from "../lib/urls";
+import { auth } from "../auth";
+import { workspaceId } from "./identity";
 export async function enhancedAssessment(
   answer: string,
   concept: LocalConcept,
@@ -11,9 +14,15 @@ export async function enhancedAssessment(
       "Enhanced evaluation is temporarily unavailable. Your progress is preserved; approximate local assessment is available.",
   });
   try {
-    const response = await fetch("/api/v1/intelligence", {
+    const token = await auth.getIdToken();
+    const response = await fetch(aiUrl("/api/v1/intelligence"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token
+          ? { Authorization: `Bearer ${token}` }
+          : { "X-ReCall-Workspace": workspaceId() }),
+      },
       body: JSON.stringify({
         task: "assessment",
         consent: true,

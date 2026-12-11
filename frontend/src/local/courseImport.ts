@@ -4,6 +4,7 @@ import { workspaceId } from "./identity";
 import { mutate, readWorkspace } from "./store";
 import { applyImportedGraph } from "./courseGraph";
 import { contentTypeOf } from "../api/types";
+import { aiUrl } from "../lib/urls";
 import type { Source, Workspace } from "./types";
 import type {
   CourseIngestionJob,
@@ -20,7 +21,7 @@ async function request<T>(
     throw new Error("Sign in again before uploading a course.");
   let response: Response;
   try {
-    response = await fetch(`/api/v1/course-ingestions${path}`, {
+    response = await fetch(aiUrl(`/api/v1/course-ingestions${path}`), {
       method: body ? "POST" : "GET",
       signal,
       headers: {
