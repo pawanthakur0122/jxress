@@ -506,7 +506,7 @@ try {
   await recognized
     .getByRole("meter", { name: "Microphone input level" })
     .waitFor();
-  await recognized.waitForTimeout(800);
+  await recognized.waitForTimeout(1500);
   await recognized
     .getByRole("button", { name: "Stop recording and transcribe", exact: true })
     .click();
