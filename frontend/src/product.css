@@ -3062,3 +3062,84 @@ textarea::placeholder {
     justify-content: flex-start;
   }
 }
+
+/* Echo: Gemini transcription, recall outcome and restudy material. */
+.echo-recording {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.echo-recording .voice-input-meter {
+  flex: 1;
+}
+.recall-outcome {
+  margin: 14px 0;
+}
+.study-pack {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.study-pack h3 {
+  font-size: 14px;
+  margin: 18px 0 6px;
+}
+.study-pack ul,
+.study-pack ol {
+  padding-left: 20px;
+  margin: 0;
+}
+.study-pack-summary {
+  font-weight: 550;
+  margin-top: 0;
+}
+.study-pack-explanation h2 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+.study-pack-resources {
+  list-style: none;
+  padding-left: 0 !important;
+}
+.study-pack-resources li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 4px 0;
+}
+.study-pack-type {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  min-width: 64px;
+}
+.correct-answer {
+  border-left: 3px solid var(--ok-text);
+  padding: 4px 0 4px 14px;
+  margin: 14px 0;
+}
+.correct-answer h3 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+.correct-answer p {
+  margin: 0;
+}
+.quiz-choice.correct {
+  border-color: var(--ok-text);
+  background: var(--ok-bg);
+}
+.quiz-choice.wrong {
+  border-color: var(--bad-text);
+  background: var(--bad-bg);
+}
+.quiz-pending {
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 12px 0;
+}

@@ -348,8 +348,7 @@ export function Exams() {
                   key={item.concept.id}
                   to={
                     "/app/review?concept=" +
-                    item.concept.id +
-                    "&method=teach-back"
+                    item.concept.id
                   }
                 >
                   <span className="plan-number">{i + 1}</span>

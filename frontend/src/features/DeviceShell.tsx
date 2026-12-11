@@ -210,7 +210,7 @@ export function DeviceShell() {
         setCapture(true);
         break;
       case "START_VIVA":
-        navigate("/app/review?method=viva");
+        navigate("/app/review?method=voice-recall");
         break;
       case "STOP_SESSION":
         setCapture(false);

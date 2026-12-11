@@ -194,9 +194,9 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
         </Link>
         <Link
           className="btn"
-          to={`/app/review?concept=${current.id}&method=teach-back`}
+          to={`/app/review?concept=${current.id}&method=quiz`}
         >
-          Teach back
+          Quiz
         </Link>
       </div>
       <details className="synapse-source-details">

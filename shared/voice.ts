@@ -34,6 +34,8 @@ export interface VoiceTurn {
 }
 export interface VoiceAssessment extends Assessment {
   assistanceUsed: boolean;
+  /** Review only: a model answer from the notes, given when the answer was not accurate. */
+  correctAnswer?: string;
 }
 export interface VoiceSessionToken {
   inputMode: "conversation";
@@ -84,7 +86,9 @@ export function isVoiceAssessment(value: unknown): value is VoiceAssessment {
     a.feedback.length <= 4000 &&
     typeof a.followUp === "string" &&
     a.followUp.length <= 1000 &&
-    typeof a.assistanceUsed === "boolean"
+    typeof a.assistanceUsed === "boolean" &&
+    (a.correctAnswer === undefined ||
+      (typeof a.correctAnswer === "string" && a.correctAnswer.length <= 4000))
   );
 }
 
@@ -225,6 +229,135 @@ export function isConversationAssessment(
         t.answer.trim().length > 0 &&
         t.answer.length <= 20000 &&
         isVoiceAssessment(t.assessment),
+    )
+  );
+}
+
+/**
+ * Lenient pass rule for Review: getting the core idea right is enough.
+ * Misconceptions are still reported but only lower the score; they do not block a pass alone.
+ */
+export const VOICE_PASS_SCORE = 0.6;
+export function voiceRecallPassed(result: {
+  score: number;
+  evidenceConfidence: number;
+}): boolean {
+  return result.score >= VOICE_PASS_SCORE && result.evidenceConfidence >= 0.4;
+}
+
+export const VOICE_AUDIO_MIME_TYPES = ["audio/wav"] as const;
+export type VoiceAudioMimeType = (typeof VOICE_AUDIO_MIME_TYPES)[number];
+/** Recordings are capped so one inline Gemini request stays well under its size limit. */
+export const VOICE_MAX_RECORDING_SECONDS = 120;
+export const VOICE_RECORDING_SAMPLE_RATE = 16000;
+/** Base64 length of a full-length 16 kHz mono PCM16 WAV, plus header slack. */
+export const VOICE_MAX_AUDIO_BASE64 =
+  Math.ceil(
+    ((VOICE_MAX_RECORDING_SECONDS + 2) * VOICE_RECORDING_SAMPLE_RATE * 2 + 44) /
+      3,
+  ) * 4;
+
+export interface VoiceTranscription {
+  transcript: string;
+  clarity: "clear" | "partial" | "unclear";
+}
+export function isVoiceTranscription(
+  value: unknown,
+): value is VoiceTranscription {
+  const v = value as VoiceTranscription | null;
+  return (
+    !!v &&
+    typeof v === "object" &&
+    typeof v.transcript === "string" &&
+    v.transcript.length <= 20000 &&
+    ["clear", "partial", "unclear"].includes(v.clarity)
+  );
+}
+
+export interface StudyResource {
+  title: string;
+  type: "video" | "article" | "practice";
+  url: string;
+}
+/** Resource links are always built by the server as search URLs, never taken from model output. */
+export const STUDY_RESOURCE_PREFIXES = [
+  "https://www.youtube.com/results?search_query=",
+  "https://www.google.com/search?q=",
+] as const;
+export interface VoiceStudyPack {
+  conceptId: string;
+  summary: string;
+  explanation: string;
+  focusPoints: string[];
+  corrections: string[];
+  practiceQuestions: string[];
+  resources: StudyResource[];
+}
+export function isVoiceStudyPack(value: unknown): value is VoiceStudyPack {
+  const v = value as VoiceStudyPack | null;
+  const strings = (a: unknown, max: number) =>
+    Array.isArray(a) &&
+    a.length <= max &&
+    a.every((s) => typeof s === "string" && s.length <= 1000);
+  return (
+    !!v &&
+    typeof v === "object" &&
+    typeof v.conceptId === "string" &&
+    typeof v.summary === "string" &&
+    v.summary.length <= 1000 &&
+    typeof v.explanation === "string" &&
+    v.explanation.trim().length > 0 &&
+    v.explanation.length <= 8000 &&
+    strings(v.focusPoints, 8) &&
+    strings(v.corrections, 8) &&
+    strings(v.practiceQuestions, 5) &&
+    Array.isArray(v.resources) &&
+    v.resources.length <= 6 &&
+    v.resources.every(
+      (r) =>
+        !!r &&
+        typeof r.title === "string" &&
+        r.title.length <= 200 &&
+        ["video", "article", "practice"].includes(r.type) &&
+        typeof r.url === "string" &&
+        STUDY_RESOURCE_PREFIXES.some((p) => r.url.startsWith(p)),
+    )
+  );
+}
+
+/** A multiple-choice Review question written by Gemini from the topic's notes. */
+export interface ReviewQuizQuestion {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+export const REVIEW_QUIZ_MIN = 3;
+export const REVIEW_QUIZ_MAX = 5;
+export function isReviewQuiz(value: unknown): value is ReviewQuizQuestion[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= REVIEW_QUIZ_MIN &&
+    value.length <= REVIEW_QUIZ_MAX &&
+    value.every(
+      (q) =>
+        !!q &&
+        typeof q.prompt === "string" &&
+        q.prompt.trim().length > 0 &&
+        q.prompt.length <= 600 &&
+        Array.isArray(q.options) &&
+        q.options.length >= 2 &&
+        q.options.length <= 4 &&
+        q.options.every(
+          (o: unknown) =>
+            typeof o === "string" && o.trim().length > 0 && o.length <= 300,
+        ) &&
+        new Set(q.options).size === q.options.length &&
+        Number.isInteger(q.correctIndex) &&
+        q.correctIndex >= 0 &&
+        q.correctIndex < q.options.length &&
+        typeof q.explanation === "string" &&
+        q.explanation.length <= 1000,
     )
   );
 }
