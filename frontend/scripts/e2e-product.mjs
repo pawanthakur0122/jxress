@@ -191,7 +191,9 @@ try {
     await page.locator(".forecast-chart").getAttribute("aria-label"),
     before,
   );
-  await page.getByText("Match a paper without ReCall AI", { exact: true }).click();
+  await page
+    .getByText("Match a paper without ReCall AI", { exact: true })
+    .click();
   await page
     .getByLabel("Questions", { exact: true })
     .fill(
@@ -296,7 +298,25 @@ try {
     .getByRole("button", { name: "Explore interactive demo", exact: true })
     .click();
   await page.waitForURL("**/app/home");
-  await page.locator(".memory-overview").waitFor();
+  await page.locator(".home-stats").waitFor();
+  // Home: summary strip, five review rows, exam/week/time cards, courses and study tools.
+  assert.equal(await page.locator(".home-stats > div").count(), 4);
+  assert.equal(
+    await page.locator(".review-queue .reference-review-row").count(),
+    5,
+  );
+  assert.equal(await page.locator(".home-week-days li").count(), 7);
+  assert.equal(await page.locator(".home-course").count(), 4);
+  assert.equal(await page.locator(".home-actions a").count(), 4);
+  await page
+    .getByRole("link", { name: /^Review Computer Networks: \d+ due$/ })
+    .click();
+  await page.waitForURL(/\/app\/review\?concepts=/);
+  await page.goBack();
+  await page.locator(".home-stats").waitFor();
+  console.log(
+    "PASS: Home shows the summary, review, exam, week, courses and tools, and a course opens its due review",
+  );
   const sample = await workspace();
   assert.equal(sample.demo, true);
   assert.equal(sample.courses.length, 4);

@@ -7,6 +7,12 @@ import { EmptyState, LoadState, percent } from "./common";
 import { InterfaceIcon } from "../components/InterfaceIcon";
 import { memoryStatus, shortCourse } from "./presentation";
 import { mutate } from "../local/store";
+import {
+  activityLevel,
+  dailyCounts,
+  dayKey,
+  streakSummary,
+} from "../lib/streak";
 export function Dashboard() {
   const { data, error } = useWorkspace(),
     [minutes, setMinutes] = useState(5),
@@ -95,10 +101,43 @@ export function Dashboard() {
   const average =
     data.concepts.reduce((sum, c) => sum + c.retention, 0) /
     data.concepts.length;
+  const target = data.preferences.target ?? 0.7,
+    counts = dailyCounts(data.reviews.map((r) => r.at)),
+    streak = streakSummary(counts),
+    today = new Date(),
+    week = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - 6 + i);
+      return { date: d, count: counts.get(dayKey(d)) ?? 0 };
+    }),
+    weekTotal = week.reduce((n, d) => n + d.count, 0),
+    due = data.concepts.filter((c) => c.retention < target),
+    courses = data.courses
+      .map((course) => {
+        const concepts = data.concepts.filter((c) => c.courseId === course.id);
+        return {
+          course,
+          concepts,
+          due: concepts
+            .filter((c) => c.retention < target)
+            .sort((a, b) => a.retention - b.retention),
+          retention: concepts.length
+            ? concepts.reduce((n, c) => n + c.retention, 0) / concepts.length
+            : 0,
+        };
+      })
+      .filter((c) => c.concepts.length);
   return (
-    <div className="feature-page dashboard reference-dashboard">
+    <div className="feature-page dashboard reference-dashboard home-full">
       <header className="section-heading home-heading-reference">
         <div>
+          <p className="home-date">
+            {today.toLocaleDateString(undefined, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </p>
           <h1>
             {queue.length
               ? `${queue.length} concepts need you today`
@@ -119,8 +158,39 @@ export function Dashboard() {
           Start review
         </Link>
       </header>
-      <div className="dashboard-columns">
-        <section className="review-queue" aria-label="Today’s review">
+      <dl className="home-stats" aria-label="Summary">
+        <div data-stat="streak">
+          <dt>Current streak</dt>
+          <dd>
+            {streak.current}
+            <small> {streak.current === 1 ? "day" : "days"}</small>
+          </dd>
+        </div>
+        <div data-stat="due">
+          <dt>Pending revisions</dt>
+          <dd>
+            {due.length}
+            <small> / {data.concepts.length}</small>
+          </dd>
+        </div>
+        <div data-stat="retention">
+          <dt>Average retention</dt>
+          <dd>{percent(average)}</dd>
+        </div>
+        <div data-stat="recall">
+          <dt>Recall success · 30 days</dt>
+          <dd>{recallSuccess === null ? "—" : percent(recallSuccess)}</dd>
+        </div>
+      </dl>
+      <div className="home-grid">
+        <section
+          className="review-queue home-card"
+          aria-labelledby="home-review-title"
+        >
+          <div className="home-card-head">
+            <h2 id="home-review-title">Today’s review</h2>
+            <Link to="/app/review">Open Review</Link>
+          </div>
           {queue.map(({ concept, minutes: duration, projected }) => {
             const course = data.courses.find((c) => c.id === concept.courseId),
               history = data.reviews.filter((r) => r.conceptId === concept.id),
@@ -175,35 +245,80 @@ export function Dashboard() {
             </p>
           )}
         </section>
-        <aside className="dashboard-side">
-          {exam && (
-            <section className="exam-glance">
-              <h2>
-                {exam.title} · {days} days
-              </h2>
-              <div
-                className="retention-strip"
-                role="img"
-                aria-label="Predicted exam-day retention distribution"
-              >
-                {distribution.map((count, i) => (
+        <aside className="home-side">
+          <section className="home-card exam-glance">
+            <h2>Next exam</h2>
+            {exam ? (
+              <>
+                <p className="home-exam-title">
+                  <strong>{exam.title}</strong>
+                  <span>
+                    in {days} day{days === 1 ? "" : "s"}
+                  </span>
+                </p>
+                <div
+                  className="retention-strip"
+                  role="img"
+                  aria-label="Predicted exam-day retention distribution"
+                >
+                  {distribution.map((count, i) => (
+                    <span
+                      key={i}
+                      style={{ flex: Math.max(count, 0.01) }}
+                      className={["strong", "moderate", "declining", "risk"][i]}
+                    />
+                  ))}
+                </div>
+                <p>
+                  <strong>
+                    {atRisk} of {examNodes.length}
+                  </strong>{" "}
+                  concepts below 50% on exam day
+                </p>
+                <Link to="/app/exams">See exam plan</Link>
+              </>
+            ) : (
+              <>
+                <p>No exam scheduled.</p>
+                <Link to="/app/exams">Add an exam</Link>
+              </>
+            )}
+          </section>
+          <section className="home-card home-week">
+            <h2>This week</h2>
+            <ol
+              className="home-week-days"
+              aria-label="Reviews in the last 7 days"
+            >
+              {week.map(({ date, count }) => (
+                <li
+                  key={dayKey(date)}
+                  className={dayKey(date) === dayKey(today) ? "is-today" : ""}
+                >
                   <span
-                    key={i}
-                    style={{ flex: Math.max(count, 0.01) }}
-                    className={["strong", "moderate", "declining", "risk"][i]}
+                    className="home-week-dot"
+                    data-level={activityLevel(count)}
+                    aria-hidden="true"
                   />
-                ))}
-              </div>
-              <p>
-                <strong>
-                  {atRisk} of {examNodes.length}
-                </strong>{" "}
-                concepts will be below 50% on exam day.
-              </p>
-              <Link to="/app/exams">See exam plan</Link>
-            </section>
-          )}
-          <section className="session-budget">
+                  <span aria-hidden="true">
+                    {date.toLocaleDateString(undefined, { weekday: "narrow" })}
+                  </span>
+                  <span className="sr-only">
+                    {date.toLocaleDateString(undefined, {
+                      weekday: "long",
+                    })}
+                    : {count} {count === 1 ? "review" : "reviews"}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p>
+              <strong>{weekTotal}</strong>{" "}
+              {weekTotal === 1 ? "review" : "reviews"} this week
+            </p>
+            <Link to="/app/progress">See your streak</Link>
+          </section>
+          <section className="home-card session-budget">
             <h2>Short on time?</h2>
             <div className="budget-options">
               {[3, 5, 10, 20].map((n) => (
@@ -218,23 +333,81 @@ export function Dashboard() {
               ))}
             </div>
           </section>
-          <section className="memory-overview">
-            <h2>Your memory</h2>
-            <p>
-              <strong>{data.concepts.length}</strong> concepts learned
-            </p>
-            <p>
-              <strong>{percent(average)}</strong> average retention (estimate)
-            </p>
-            <p>
-              <strong>
-                {recallSuccess === null ? "—" : percent(recallSuccess)}
-              </strong>{" "}
-              recall success, last 30 days
-            </p>
-          </section>
         </aside>
       </div>
+      <section className="home-courses" aria-labelledby="home-courses-title">
+        <div className="home-section-head">
+          <h2 id="home-courses-title">Your courses</h2>
+          <Link to="/app/library">Library</Link>
+        </div>
+        <ul>
+          {courses.map(({ course, concepts, due: courseDue, retention }) => (
+            <li key={course.id}>
+              <Link
+                className="home-course"
+                to={
+                  courseDue.length
+                    ? `/app/review?concepts=${courseDue
+                        .slice(0, 5)
+                        .map((c) => c.id)
+                        .join(",")}`
+                    : `/app/library?concept=${concepts[0].id}`
+                }
+                aria-label={
+                  courseDue.length
+                    ? `Review ${course.name}: ${courseDue.length} due`
+                    : `Open ${course.name} in the Library`
+                }
+              >
+                <strong>{course.name}</strong>
+                <small>
+                  {concepts.length}{" "}
+                  {concepts.length === 1 ? "concept" : "concepts"}
+                  {" · "}
+                  {courseDue.length
+                    ? `${courseDue.length} due`
+                    : "all on track"}
+                </small>
+                <span className="home-course-bar" aria-hidden="true">
+                  <span
+                    className={memoryStatus(retention)}
+                    style={{ width: `${Math.round(retention * 100)}%` }}
+                  />
+                </span>
+                <span className="home-course-value">{percent(retention)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <nav className="home-actions" aria-label="Study tools">
+        {(
+          [
+            [
+              "upload",
+              "/app/upload",
+              "Add notes",
+              "Upload a course or paste notes",
+            ],
+            ["mic", "/app/voice", "Voice Studio", "Practise answering aloud"],
+            ["ask", "/app/ask", "Ask AI", "Ask about your own notes"],
+            [
+              "exams",
+              "/app/exams",
+              "Exam Prep",
+              "Check a paper, plan your exam",
+            ],
+          ] as const
+        ).map(([icon, to, title, hint]) => (
+          <Link key={to} to={to} className="home-action">
+            <InterfaceIcon name={icon} size={18} />
+            <span>
+              <strong>{title}</strong>
+              <small>{hint}</small>
+            </span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
