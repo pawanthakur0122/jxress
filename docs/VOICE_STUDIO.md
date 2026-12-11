@@ -45,3 +45,16 @@ Resource links are always search URLs (YouTube or Google) built by the server fr
 ## Review quiz
 
 **Quiz** asks 3–5 multiple-choice questions per topic, written by Gemini from the topic's notes and key ideas (`POST /api/v1/voice/quiz`, which uses the review allowance). Options are shuffled on the server. Questions are cached in the workspace (`quizzes`) and regenerated only when the notes or speech language change. While one topic is answered, the next topic's quiz is prefetched. Answers are checked in the browser, so checking is instant. A wrong answer shows the correct option and Gemini's one-line explanation. The topic is saved once, scored as the share answered correctly; a low topic score offers **Study this topic**. Without Gemini permission, an offline quiz is built from the topic's key ideas, with wrong options taken from other topics. This needs at least three other key ideas in the workspace.
+
+## Ask AI: personal study helper
+
+Ask in English, Kannada, Hindi, Nepali or Telugu, typed or spoken. With **Use Gemini** on, spoken questions are transcribed by Gemini, and answers come back in the asker's language.
+
+- **"What am I about to forget?"** These questions are recognised instantly in all five languages (`isForgettingQuestion`), and Gemini also detects other phrasings. They are answered from the Knowledge Map: every course with concepts below the review target, weakest first, each with a retention bar. **Open weak concepts on the Knowledge Map** opens `/app/map?risk=true`.
+- **Learn popup.** If any concept is below 40% retention, a popup offers **Learn (concept)**. The same button sits on every row. Learning calls `POST /api/v1/voice/learn`, which returns an explanation of the concept, points to remember, three practice questions and server-built resource links. The popup works only with Gemini consent.
+- **Review your understanding.** Opens Review (Echo) on exactly the concepts studied in this Ask AI session (`?from=ask&concepts=…`). Review asks the three practice questions from the material the learner just studied, and shows a banner saying so.
+- **Other questions.** With the **Use ReCall AI** consent (remembered in `localStorage`), questions go to `POST /api/v1/voice/assistant` with the five most related notes, the last few answers and the memory estimates. Gemini answers from the notes when they cover the question (`basis: "notes"`), otherwise from general knowledge (`basis: "general"`). General-knowledge answers are labelled "General knowledge · not from your notes". Answers are Markdown; links in them are not clickable.
+- **Without consent.** Questions are answered by local search of the notes. A note only matches if it shares a topic word with the question (generic words such as "work", "explain" or "difference" don't count). When nothing matches, the reply offers **Answer with ReCall AI**, which turns consent on and sends that question. If Gemini fails and the notes cover the question, the notes answer is shown instead.
+- **Conversation.** Enter sends and Shift+Enter adds a line (never mid-composition, so Indic input methods work). The chat is kept in `sessionStorage` for the tab, so leaving and coming back continues it; **New chat** clears it. Each answer has a copy button.
+
+Assistant and learn requests have their own daily allowance (`ASSISTANT_DAILY_LIMIT`, default 150).

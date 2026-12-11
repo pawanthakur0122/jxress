@@ -60,6 +60,7 @@ try {
           : [
               "e2e-product.mjs",
               "e2e-voice.mjs",
+              "e2e-ask.mjs",
               "e2e-ingest.mjs",
               "e2e-accessibility.mjs",
             ];

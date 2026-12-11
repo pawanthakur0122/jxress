@@ -5,7 +5,12 @@ export const VOICE_LANGUAGES = [
   { code: "hi-IN", name: "Hindi", native: "हिन्दी" },
   { code: "kn-IN", name: "Kannada", native: "ಕನ್ನಡ" },
   { code: "te-IN", name: "Telugu", native: "తెలుగు" },
+  { code: "ne-NP", name: "Nepali", native: "नेपाली" },
 ] as const;
+export const VOICE_LANGUAGE_CODES = VOICE_LANGUAGES.map((l) => l.code) as [
+  VoiceLanguage,
+  ...VoiceLanguage[],
+];
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number]["code"];
 export interface VoiceTopicContext {
   conceptId: string;
@@ -59,6 +64,8 @@ export function voiceQuestion(title: string, language: VoiceLanguage): string {
       return `ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳನ್ನು ನೋಡದೆ, ${title} ಮತ್ತು ಅದರ ಮುಖ್ಯ ವಿಚಾರಗಳನ್ನು ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿವರಿಸಿ.`;
     case "te-IN":
       return `మీ నోట్స్ చూడకుండా, ${title} మరియు దాని ముఖ్య భావాలను మీ సొంత మాటల్లో వివరించండి.`;
+    case "ne-NP":
+      return `आफ्ना नोटहरू नहेरी, ${title} र यसका मुख्य विचारहरू आफ्नै शब्दमा व्याख्या गर्नुहोस्।`;
     default:
       return `Without looking at your notes, explain ${title} and its key ideas.`;
   }
@@ -194,6 +201,12 @@ export function voicePracticeQuestion(
       interview: "మీ నోట్స్ ఆధారంగా దీని ఉపయోగం మరియు పరిమితులను వివరించండి.",
       revision: "సులభంగా వివరించండి; నోట్స్‌లో ఉంటే ఉదాహరణ ఇవ్వండి.",
     },
+    "ne-NP": {
+      exam: "परीक्षाको उत्तरमा राख्ने मुख्य बुँदा र कारणहरू बताउनुहोस्।",
+      viva: "यो कसरी र किन काम गर्छ, छोटकरीमा बताउनुहोस्।",
+      interview: "आफ्ना नोटका आधारमा यसको व्यावहारिक प्रयोग र सीमाहरू बताउनुहोस्।",
+      revision: "सजिलो भाषामा बुझाउनुहोस्; नोटमा भए उदाहरण दिनुहोस्।",
+    },
   };
   return `${voiceQuestion(title, language)} ${suffixes[language][category]}`;
 }
@@ -207,6 +220,8 @@ export function voiceClosingQuestion(language: VoiceLanguage): string {
       "ನಾವು ಅಭ್ಯಾಸ ಮಾಡಿದ ವಿಷಯಗಳ ಬಗ್ಗೆ ಏನಾದರೂ ಗೊಂದಲವಿದೆಯೇ? ಫಲಿತಾಂಶ ನೋಡಲು ಇಲ್ಲ ಎಂದು ಹೇಳಿ ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ತಿಳಿಸಿ.",
     "te-IN":
       "మనం సాధన చేసిన అంశాలపై ఏమైనా సందేహాలున్నాయా? ఫలితాల కోసం లేదు అని చెప్పండి లేదా మీ సందేహం వివరించండి.",
+    "ne-NP":
+      "हामीले अभ्यास गरेका विषयमा कुनै अन्योल छ? नतिजा हेर्न होइन भन्नुहोस्, वा आफ्नो प्रश्न बताउनुहोस्।",
   }[language];
 }
 
@@ -359,5 +374,30 @@ export function isReviewQuiz(value: unknown): value is ReviewQuizQuestion[] {
         typeof q.explanation === "string" &&
         q.explanation.length <= 1000,
     )
+  );
+}
+
+/** Ask AI: Gemini's reply to a learner question. */
+export interface AssistantReply {
+  intent: "forgetting" | "answer";
+  language: VoiceLanguage;
+  answer: string;
+  conceptIds: string[];
+  /** Where the answer came from: the learner's notes, or general knowledge because the notes don't cover it. */
+  basis?: "notes" | "general";
+}
+export function isAssistantReply(value: unknown): value is AssistantReply {
+  const v = value as AssistantReply | null;
+  return (
+    !!v &&
+    typeof v === "object" &&
+    ["forgetting", "answer"].includes(v.intent) &&
+    VOICE_LANGUAGES.some((l) => l.code === v.language) &&
+    typeof v.answer === "string" &&
+    v.answer.length <= 6000 &&
+    Array.isArray(v.conceptIds) &&
+    v.conceptIds.length <= 8 &&
+    v.conceptIds.every((id) => typeof id === "string") &&
+    (v.basis === undefined || v.basis === "notes" || v.basis === "general")
   );
 }

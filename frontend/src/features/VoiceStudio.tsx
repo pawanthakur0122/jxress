@@ -326,9 +326,10 @@ export function VoiceStudio() {
             </fieldset>
           )}
           <p className="help-text">
-            Gemini follows English, Hindi, Kannada, Telugu and mixed-language
-            speech. The final category, scores and assessed topics are saved to
-            Progress when you stop. No audio recording is saved.
+            Gemini follows English, Hindi, Kannada, Telugu, Nepali and
+            mixed-language speech. The final category, scores and assessed
+            topics are saved to Progress when you stop. No audio recording is
+            saved.
           </p>
           <button
             className="btn btn-primary"
@@ -429,9 +430,9 @@ export function VoiceStudio() {
                 : phase === "evaluating"
                   ? "Evaluating the conversation…"
                   : connecting
-                    ? "Connecting to Gemini…"
+                    ? "Connecting to ReCall AI…"
                     : live.state === "speaking"
-                      ? "Gemini is speaking — you can interrupt"
+                      ? "ReCall AI is speaking — you can interrupt"
                       : live.microphone
                         ? "Listening — speak naturally"
                         : live.connected

@@ -17,7 +17,6 @@ import {
   type ReviewQuizQuestion,
   type VoiceAssessment,
   type VoiceContext,
-  type VoiceLanguage,
   type VoiceStudyPack,
   type VoiceTurn,
 } from "../../../shared/voice";
@@ -27,6 +26,7 @@ import {
   requestStudyPack,
 } from "../voice/api";
 import type { LocalConcept, Workspace } from "../local/types";
+import { loadAskStudy, topicContext } from "../lib/assistant";
 import { useGeminiTranscriber } from "../voice/recorder";
 import { StudyPack } from "./StudyPack";
 type ActiveMethod = Extract<ReviewMethod, "voice-recall" | "quiz">;
@@ -49,8 +49,7 @@ function combine(items: AskedQuestion[]): Assessment {
       items.reduce((s, i) => s + (i.selfScore ?? i.result.score), 0) /
       items.length,
     evidenceConfidence:
-      items.reduce((s, i) => s + i.result.evidenceConfidence, 0) /
-      items.length,
+      items.reduce((s, i) => s + i.result.evidenceConfidence, 0) / items.length,
     covered: unique(items.map((i) => i.result.covered)),
     missing: unique(items.map((i) => i.result.missing)),
     misconceptions: unique(items.map((i) => i.result.misconceptions)),
@@ -58,21 +57,6 @@ function combine(items: AskedQuestion[]): Assessment {
       .map((i) => i.result.feedback)
       .join(" ")
       .slice(0, 4000),
-  };
-}
-function topicContext(
-  c: LocalConcept,
-  question: string,
-  language: VoiceLanguage,
-): VoiceContext {
-  return {
-    conceptId: c.id,
-    title: c.label.slice(0, 100),
-    question: question.slice(0, 1000),
-    sourceText: (c.excerpt || c.description || c.label).slice(0, 12000),
-    keyIdeas: c.keyIdeas.slice(0, 8).map((k) => k.slice(0, 3000)),
-    language,
-    category: "revision",
   };
 }
 /** Changes when the notes or language change, so cached questions are regenerated. */
@@ -164,6 +148,8 @@ export function Review({
     live = useRef(true),
     abort = useRef<AbortController | null>(null),
     quizRequests = useRef(new Set<string>()),
+    fromAsk = params.get("from") === "ask",
+    askStudy = useRef(fromAsk ? loadAskStudy() : {}),
     pauseAt = useRef(0);
   const speech = useSpeech(
     (t) => setAnswer((s) => (s + " " + t).trim()),
@@ -180,6 +166,15 @@ export function Review({
   useEffect(() => {
     if (!data || ids) return;
     const requested = params.get("concept");
+    // Ask AI hands over the concepts the learner just studied.
+    const list = (params.get("concepts") ?? "")
+      .split(",")
+      .map((id) => decodeURIComponent(id))
+      .filter((id) => data.concepts.some((c) => c.id === id));
+    if (list.length) {
+      setIds([...new Set(list)]);
+      return;
+    }
     const hits: Record<string, number> = {};
     for (const q of data.questions)
       if (q.confirmed && q.conceptId)
@@ -350,7 +345,9 @@ export function Review({
         if (!activeQuiz) setActiveQuiz(quiz);
         const correct = quizIndex === q.correctIndex;
         setResult({
-          method: cachedQuiz(data, concept, language) ? "gemini" : "deterministic",
+          method: cachedQuiz(data, concept, language)
+            ? "gemini"
+            : "deterministic",
           score: correct ? 1 : 0,
           covered: correct ? [q.options[q.correctIndex]] : [],
           missing: correct ? [] : [q.options[q.correctIndex]],
@@ -442,9 +439,9 @@ export function Review({
         answer:
           items.length === 1
             ? answer
-              : items
-                  .map((i, n) => `Q${n + 1}: ${i.question}\nA: ${i.answer}`)
-                  .join("\n\n"),
+            : items
+                .map((i, n) => `Q${n + 1}: ${i.question}\nA: ${i.answer}`)
+                .join("\n\n"),
         question: items.map((i) => i.question).join(" | "),
         selfScore: selfScored ? score : undefined,
         hints,
@@ -480,10 +477,7 @@ export function Review({
             <span>
               {percent(c.score)}{" "}
               {c.score < VOICE_PASS_SCORE ? (
-                <button
-                  className="text-button"
-                  onClick={() => restart([c.id])}
-                >
+                <button className="text-button" onClick={() => restart([c.id])}>
                   · Study again
                 </button>
               ) : (
@@ -532,9 +526,12 @@ export function Review({
   const question =
     method === "quiz"
       ? (quizQuestion?.prompt ?? `Quiz: ${concept.label}`)
-      : asked.length && nextQuestion
-        ? nextQuestion
-        : voiceQuestion(concept.label, language);
+      : askStudy.current[concept.id]?.questions[asked.length]
+        ? // Questions written with the material the learner studied in Ask AI.
+          askStudy.current[concept.id].questions[asked.length]
+        : asked.length && nextQuestion
+          ? nextQuestion
+          : voiceQuestion(concept.label, language);
   const questionCount = voice
       ? ECHO_QUESTIONS_PER_TOPIC
       : Math.max(1, quiz?.length ?? 1),
@@ -634,7 +631,12 @@ export function Review({
     abort.current = new AbortController();
     const signal = abort.current.signal;
     try {
-      const pack = await requestStudyPack(voiceContext(), answer, result, signal);
+      const pack = await requestStudyPack(
+        voiceContext(),
+        answer,
+        result,
+        signal,
+      );
       if (live.current) {
         setStudyPack(pack);
         setStudied(true);
@@ -715,6 +717,12 @@ export function Review({
         </button>
       </div>
       <progress max={ids.length} value={index} aria-label="Session progress" />
+      {fromAsk && askStudy.current[concept.id] && (
+        <p className="note note-info ask-review-banner" role="status">
+          Checking what you studied in Ask AI: <strong>{concept.label}</strong>.
+          These questions come from the material you just learned.
+        </p>
+      )}
       {paused ? (
         <div className="empty-state">
           <h2>Take your time.</h2>
@@ -748,7 +756,9 @@ export function Review({
                       (result && i === quizQuestion.correctIndex
                         ? " correct"
                         : "") +
-                      (result && quizIndex === i && i !== quizQuestion.correctIndex
+                      (result &&
+                      quizIndex === i &&
+                      i !== quizQuestion.correctIndex
                         ? " wrong"
                         : "")
                     }
@@ -775,8 +785,8 @@ export function Review({
                         checked={consent}
                         onChange={(e) => setConsent(e.target.checked)}
                       />
-                      These are offline questions. Allow Gemini to write
-                      better questions from this topic’s notes.
+                      These are offline questions. Allow Gemini to write better
+                      questions from this topic’s notes.
                     </label>
                   )}
               </fieldset>
@@ -784,7 +794,7 @@ export function Review({
               <div className="quiz-pending" role="status">
                 {consent && quizStatus[concept.id] !== "error" ? (
                   <p>
-                    <span className="spinner" aria-hidden="true" /> Gemini is
+                    <span className="spinner" aria-hidden="true" /> ReCall AI is
                     writing questions from your notes…
                   </p>
                 ) : (
@@ -814,8 +824,8 @@ export function Review({
                           checked={consent}
                           onChange={(e) => setConsent(e.target.checked)}
                         />
-                        Allow Gemini to write quiz questions. This topic’s
-                        notes are sent to Google Gemini.
+                        Allow Gemini to write quiz questions. This topic’s notes
+                        are sent to Google Gemini.
                       </label>
                     )}
                   </>
@@ -834,7 +844,9 @@ export function Review({
                     aria-valuemax={100}
                     aria-valuenow={Math.round(stt.level * 100)}
                   >
-                    <span style={{ width: `${Math.round(stt.level * 100)}%` }} />
+                    <span
+                      style={{ width: `${Math.round(stt.level * 100)}%` }}
+                    />
                   </div>
                   <span className="help-text">
                     {stt.seconds}s of {stt.maxSeconds}s
@@ -949,7 +961,7 @@ export function Review({
               {recording
                 ? "Recording… take your time, then press Done speaking."
                 : transcribing
-                  ? "Gemini is transcribing your answer…"
+                  ? "ReCall AI is transcribing your answer…"
                   : stt.state === "requesting-permission"
                     ? "Waiting for microphone permission…"
                     : "Start the microphone when you’re ready."}
@@ -1085,11 +1097,13 @@ export function Review({
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
-                    Allow Gemini to write study material. This topic’s notes
-                    and your answers are sent to Google Gemini.
+                    Allow Gemini to write study material. This topic’s notes and
+                    your answers are sent to Google Gemini.
                   </label>
                 )}
-                {(voice ? !passed : stepped && lastQuestion && !topicPassed) && (
+                {(voice
+                  ? !passed
+                  : stepped && lastQuestion && !topicPassed) && (
                   <>
                     <button
                       className={`btn ${lastQuestion && !topicPassed ? "btn-primary" : ""}`}

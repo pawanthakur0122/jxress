@@ -217,7 +217,7 @@ export function useGeminiLive(onTranscript: (text: string) => void) {
           await new Promise((r) => setTimeout(r, 100));
         }
         throw new Error(
-          "Gemini is still finishing the transcript. No assessment was created. Wait a moment, then stop again.",
+          "ReCall AI is still finishing the transcript. No assessment was created. Wait a moment, then stop again.",
         );
       } finally {
         if (version === generation.current) {

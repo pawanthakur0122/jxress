@@ -7,6 +7,8 @@ import {
   voiceClosingSchema,
   voiceTranscribeSchema,
   voiceStudySchema,
+  assistantSchema,
+  learnSchema,
 } from "./voice";
 import { VOICE_MAX_AUDIO_BASE64 } from "../../shared/voice";
 import { ownerOf } from "./auth";
@@ -41,6 +43,8 @@ export async function handleVoiceRoutes(
         "/api/v1/voice/transcribe",
         "/api/v1/voice/study",
         "/api/v1/voice/quiz",
+        "/api/v1/voice/assistant",
+        "/api/v1/voice/learn",
       ].includes(path)
     ) {
       reply(404, { error: "not_found" });
@@ -89,6 +93,24 @@ export async function handleVoiceRoutes(
           "Send a supported recording with consent and a supported language.",
         );
       reply(200, { result: await service.transcribe(owner, parsed.data) });
+    } else if (path === "/api/v1/voice/assistant") {
+      const parsed = assistantSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Ask a question of 2 to 2000 characters with consent.",
+        );
+      reply(200, { result: await service.ask(owner, parsed.data) });
+    } else if (path === "/api/v1/voice/learn") {
+      const parsed = learnSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Provide the concept and its notes with consent.",
+        );
+      reply(200, { result: await service.learn(owner, parsed.data.context) });
     } else if (path === "/api/v1/voice/quiz") {
       const parsed = voiceSessionSchema.safeParse(raw);
       if (!parsed.success)
