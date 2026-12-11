@@ -296,7 +296,7 @@ try {
     .getByRole("button", { name: "Explore interactive demo", exact: true })
     .click();
   await page.waitForURL("**/app/home");
-  await page.locator(".memory-overview").waitFor();
+  await page.locator(".home-stats").waitFor();
   const sample = await workspace();
   assert.equal(sample.demo, true);
   assert.equal(sample.courses.length, 4);
