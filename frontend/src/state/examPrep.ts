@@ -49,3 +49,20 @@ export function useExamPrep() {
 
   return { state, update };
 }
+
+/** Drops a removed course and its concepts from the saved exam prep data. */
+export function forgetExamPrepCourse(courseId: string, conceptIds: string[]) {
+  const state = read();
+  delete state.exams[courseId];
+  delete state.papers[courseId];
+  for (const id of conceptIds) {
+    delete state.pyqHits[id];
+    delete state.teachBack[id];
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* storage unavailable */
+  }
+  window.dispatchEvent(new Event(EVENT));
+}

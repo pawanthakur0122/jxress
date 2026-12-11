@@ -1,3 +1,4 @@
+import { forgetExamPrepCourse } from "../state/examPrep";
 import {
   createContext,
   createElement,
@@ -379,6 +380,72 @@ export async function deleteConcept(id: string) {
         (e) => e.source === c.id || e.target === c.id,
       ).length;
   });
+}
+/**
+ * Removes a course and everything that belongs to it: its concepts, their links,
+ * review history, quizzes and deferrals, the notes uploaded for it, past-paper
+ * questions matched to it, voice practice, exams that covered only this course,
+ * cross-course links and notifications that point at it.
+ */
+export async function deleteCourse(courseId: string) {
+  const removed = await mutate((ws) => {
+    if (!ws.courses.some((c) => c.id === courseId))
+      throw new Error("Course not found in this workspace.");
+    const ids = new Set(
+      ws.concepts.filter((c) => c.courseId === courseId).map((c) => c.id),
+    );
+    // Notes uploaded for this course, unless another course still uses them.
+    const courseSources = new Set([
+      ...(ws.courseImports?.[courseId]?.sourceIds ?? []),
+      ...ws.concepts.filter((c) => ids.has(c.id)).map((c) => c.sourceId),
+    ]);
+    ws.courses = ws.courses.filter((c) => c.id !== courseId);
+    ws.concepts = ws.concepts.filter((c) => !ids.has(c.id));
+    const stillUsed = new Set(ws.concepts.map((c) => c.sourceId));
+    ws.sources = ws.sources.filter(
+      (s) => !courseSources.has(s.id) || stillUsed.has(s.id),
+    );
+    ws.edges = ws.edges.filter((e) => !ids.has(e.source) && !ids.has(e.target));
+    ws.reviews = ws.reviews.filter((r) => !ids.has(r.conceptId));
+    ws.questions = ws.questions.filter(
+      (q) => !q.conceptId || !ids.has(q.conceptId),
+    );
+    ws.crossCourseLinks = (ws.crossCourseLinks ?? [])
+      .filter(
+        (l) => l.sourceCourseId !== courseId && l.targetCourseId !== courseId,
+      )
+      .map((l) => ({
+        ...l,
+        sharedConceptIds: l.sharedConceptIds.filter((id) => !ids.has(id)),
+      }));
+    ws.exams = ws.exams
+      .map((e) => ({
+        ...e,
+        courseIds: e.courseIds.filter((id) => id !== courseId),
+      }))
+      .filter((e) => e.courseIds.length);
+    if (ws.voiceSessions)
+      ws.voiceSessions = ws.voiceSessions.filter(
+        (v) => v.courseId !== courseId,
+      );
+    for (const id of ids) {
+      if (ws.quizzes) delete ws.quizzes[id];
+      if (ws.deferrals) delete ws.deferrals[id];
+    }
+    if (ws.courseImports) delete ws.courseImports[courseId];
+    const mentions = (text = "") =>
+      text.includes(courseId) || [...ids].some((id) => text.includes(id));
+    if (ws.notifications)
+      ws.notifications = ws.notifications.filter(
+        (n) => !mentions(n.key) && !mentions(n.href),
+      );
+    for (const c of ws.concepts)
+      c.connectionCount = ws.edges.filter(
+        (e) => e.source === c.id || e.target === c.id,
+      ).length;
+    return [...ids];
+  });
+  forgetExamPrepCourse(courseId, removed);
 }
 export async function resetDemo() {
   if (workspaceId() !== "sample")
