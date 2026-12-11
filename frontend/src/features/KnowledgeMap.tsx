@@ -521,17 +521,6 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           ))}
         </div>
       </details>
-      <p className="synapse-credit">
-        Graph renderer adapted from{" "}
-        <a
-          href="https://github.com/Ojas-Patil26/synapse"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Synapse by Ojas Patil
-        </a>
-        .
-      </p>
     </div>
   );
 }

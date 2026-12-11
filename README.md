@@ -5,12 +5,8 @@
 A personal knowledge retention and exam preparation workspace. Import material you have
 already studied, confirm the concepts, see what may fade, and practise retrieving it.
 
-ReCall builds on [Synapse by Ojas Patil](https://github.com/Ojas-Patil26/synapse), under its
-original [MIT license](LICENSE). The inherited graph, guide, cloud ingestion, quizzes,
-self-reviews and exponential memory model are credited to that foundation. The device
-workspace, confirmed local ingestion, shared adaptive review engine, 3D view, time-budgeted
-planning, voice workflows, command navigation, progress and offline shell are additions
-in this repository. Earlier exam-prep prototypes remain available in legacy demo mode.
+Licensed under the [MIT license](LICENSE). Earlier exam-prep prototypes remain available
+in legacy demo mode.
 
 ## Start without accounts, keys or billing
 
@@ -42,16 +38,13 @@ provision infrastructure, enable billing or download model weights.
 
 ## What works
 
-**Upload Course** offers Synapse's original Gemini concept processing: concept
+**Upload Course** offers Gemini concept processing: concept
 selection, sub-concepts, dependencies, optional skills and cross-course linking.
 See [the upload flow and reader options](docs/COURSE_INGESTION.md). It needs
 `npm run dev:ai` with Gemini configured. Manual note capture remains available
 separately and continues to work without API keys.
 
-The upload interface and force-directed Knowledge Map now reuse Synapse's design
-and renderer while keeping the ReCall name. See [the adaptation and navigation
-fixes](docs/SYNAPSE_ADAPTATION.md). Original author Ojas Patil is credited in
-[LICENSE](LICENSE) and on both pages.
+See [the map loading and navigation fixes](docs/SYNAPSE_ADAPTATION.md).
 
 | Workflow | Behavior |
 | --- | --- |

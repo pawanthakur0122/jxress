@@ -19,5 +19,4 @@ Opening notes does not prove recall. Approximate phrase scoring is labeled as su
 with manual correction; no intelligence scores, scientific validation, testimonials,
 customer counts, partnerships or examination guarantees are fabricated.
 
-Original Synapse functionality is credited in README and preserved under MIT. The
-new implementation and limits are described in docs/ARCHITECTURE.md and docs/VERIFICATION.md.
+The implementation and limits are described in docs/ARCHITECTURE.md and docs/VERIFICATION.md.

@@ -314,7 +314,7 @@ try {
   assert.equal(
     await page.getByText("adapted from", { exact: false }).count(),
     0,
-    "no Synapse credit line on the upload page",
+    "no credit line on the upload page",
   );
   await page.getByLabel("Course name", { exact: true }).fill("Failed import");
   await page.getByLabel("Course files", { exact: true }).setInputFiles({

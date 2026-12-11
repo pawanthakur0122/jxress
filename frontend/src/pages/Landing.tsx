@@ -62,15 +62,7 @@ export function Landing() {
         </section>
       </main>
       <footer className="reference-public-footer">
-        Built on the open-source{" "}
-        <a
-          href="https://github.com/Ojas-Patil26/synapse"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Synapse project (MIT)
-        </a>
-        . Retention figures are estimates, not guarantees.{" "}
+        Retention figures are estimates, not guarantees.{" "}
         <Link to="/privacy">Privacy</Link>
       </footer>
     </div>

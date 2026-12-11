@@ -31,8 +31,7 @@ Settings identifies this as a fictional sample workspace and provides an explici
 6. `backend/product/providers.ts`: structured interfaces, consent, grounding, caps, cache,
    quota circuit breaker and fallback; no paid provider or automatic model download.
 7. Production `sw.js`: static shell only; local data persists in IndexedDB while offline.
-8. Show actual verification results and the remaining limitations. Credit the original
-   Synapse foundation and distinguish inherited functionality from these additions.
+8. Show actual verification results and the remaining limitations.
 
 ## Voice contingency
 

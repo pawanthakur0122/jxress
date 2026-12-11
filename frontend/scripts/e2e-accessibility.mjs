@@ -25,6 +25,11 @@ try {
     [],
     "landing accessibility",
   );
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /synapse|ojas patil/i,
+    "landing shows no Synapse credit",
+  );
   await page
     .getByRole("button", { name: "Explore interactive demo", exact: true })
     .click();
@@ -60,6 +65,11 @@ try {
       })),
       [],
       route + " accessibility",
+    );
+    assert.doesNotMatch(
+      await page.locator("body").innerText(),
+      /synapse|ojas patil/i,
+      route + " shows no Synapse credit",
     );
   }
   await page.goto(base + "/app/map");

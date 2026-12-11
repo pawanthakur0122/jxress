@@ -1,10 +1,7 @@
-# Course upload processing: Synapse reference
+# Course upload processing
 
-Reference: [Ojas-Patil26/synapse](https://github.com/Ojas-Patil26/synapse), inspected at
-commit `8b8b85846e634affccbc92456e6fd78032fc4358`. Its MIT license is retained.
-The inherited extraction, comparison, skills, Gemini client, S3 and Textract files
-were byte-for-byte identical to that commit when this integration was implemented.
-The new upload flow calls these modules directly.
+The upload flow calls the existing extraction, comparison, skills, Gemini client,
+S3 and Textract modules directly.
 
 The shared Gemini client has since been adapted for current model compatibility:
 numeric `thinkingBudget: 0` is sent only to Gemini 2.5, while Gemini 3 requests omit
@@ -17,9 +14,8 @@ their saved notes without creating another course or uploading the files again.
 
 ## How concepts are selected
 
-There is no numeric importance model or keyword-frequency ranking. The
-[original extraction prompt](https://github.com/Ojas-Patil26/synapse/blob/8b8b85846e634affccbc92456e6fd78032fc4358/backend/lambda/lib/gemini/extract.ts)
-asks Gemini to use only the notes, select 8–20 main concepts (fewer for short notes),
+There is no numeric importance model or keyword-frequency ranking. The extraction prompt
+(`backend/lambda/lib/gemini/extract.ts`) asks Gemini to use only the notes, select 8–20 main concepts (fewer for short notes),
 add 0–3 sub-concepts per parent, cap the map at 40 nodes, and return summaries and
 prerequisite/related dependencies. The 8–20 range is a prompt instruction, not a
 hard validator requirement.

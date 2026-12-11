@@ -114,10 +114,9 @@ export function PrivacyPage() {
           the application is open and enabled. No background Web Push or
           WhatsApp service is configured.
         </p>
-        <h2>Foundation</h2>
+        <h2>Cloud mode</h2>
         <p>
-          ReCall is built on the MIT-licensed Synapse project. The optional
-          inherited cloud mode uses separate Cognito and cloud storage
+          The optional cloud mode uses separate Cognito and cloud storage
           configuration; device mode does not connect to those services.
         </p>
       </AuthShell>
