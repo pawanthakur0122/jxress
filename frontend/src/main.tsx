@@ -10,6 +10,8 @@ import { SessionProvider } from "./state/session";
 import { ThemeProvider } from "./state/theme";
 import "./styles.css";
 import "./product.css";
+import "./synapse.css";
+import "./voice-studio.css";
 import "./serviceWorker";
 
 document.documentElement.classList.add("js");

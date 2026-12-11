@@ -18,13 +18,18 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { InterfaceIcon, type IconName } from "../components/InterfaceIcon";
 import { useSession } from "../state/session";
 import { useWorkspace } from "../local/store";
+import { USE_SUPABASE } from "../config";
 import { intent, words } from "../../../shared/intelligence";
 import { useSpeech } from "../voice/speech";
 const Capture = lazy(() =>
   import("./Capture").then((m) => ({ default: m.Capture })),
 );
+const KnowledgeMap = lazy(() =>
+  import("./KnowledgeMap").then((m) => ({ default: m.KnowledgeMap })),
+);
 const DESTINATIONS: [string, string, IconName][] = [
   ["home", "Home", "home"],
+  ["upload", "Upload Course", "upload"],
   ["map", "Knowledge Map", "map"],
   ["exams", "Exam Prep", "exams"],
   ["review", "Review", "review"],
@@ -83,6 +88,11 @@ export function DeviceShell() {
     { data } = useWorkspace(),
     location = useLocation(),
     navigate = useNavigate();
+  const mapActive = location.pathname === "/app/map";
+  const [mapVisited, setMapVisited] = useState(mapActive);
+  useEffect(() => {
+    if (mapActive) setMapVisited(true);
+  }, [mapActive]);
   const [collapsed, setCollapsed] = useState(
       localStorage.getItem("recall.sidebar") === "collapsed",
     ),
@@ -271,7 +281,7 @@ export function DeviceShell() {
               title={label}
               className={({ isActive }) =>
                 isActive ||
-                (path === "library" && location.pathname === "/app/upload")
+                (path === "library" && location.pathname === "/app/notes")
                   ? "active"
                   : ""
               }
@@ -341,11 +351,20 @@ export function DeviceShell() {
         </header>
         {!online && (
           <p className="workspace-offline" role="status">
-            Offline · saved locally
+            {USE_SUPABASE
+              ? "Offline · reconnect to load or save your workspace"
+              : "Offline · saved locally"}
           </p>
         )}
         <main id="workspace-main" className="workspace-main">
-          <Outlet key={location.pathname + location.search} />
+          {(mapVisited || mapActive) && (
+            <div className="workspace-map-route" hidden={!mapActive}>
+              <Suspense fallback={<p role="status">Opening your map…</p>}>
+                <KnowledgeMap active={mapActive} />
+              </Suspense>
+            </div>
+          )}
+          {!mapActive && <Outlet />}
         </main>
       </div>
       <button

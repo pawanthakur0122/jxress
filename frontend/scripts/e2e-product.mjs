@@ -63,6 +63,9 @@ try {
     .getByRole("link", { name: "Add your first notes", exact: true })
     .click();
   await page
+    .getByRole("link", { name: "Paste notes or add concepts manually instead" })
+    .click();
+  await page
     .getByLabel("New course name", { exact: true })
     .fill("Backend foundations");
   await page
@@ -147,7 +150,7 @@ try {
   );
   await page.getByRole("link", { name: "Show on map", exact: true }).click();
   await page
-    .locator(".concept-detail h2")
+    .locator(".popup-title h2")
     .filter({ hasText: "Database indexing" })
     .waitFor();
   await page.goto(base + "/app/exams");

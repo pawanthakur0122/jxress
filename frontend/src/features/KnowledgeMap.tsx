@@ -1,21 +1,25 @@
-import { words } from "../../../shared/intelligence";
 import {
   Component,
   lazy,
   Suspense,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useWorkspace } from "../local/store";
-import type { GraphResponse } from "../contracts";
+import { words } from "../../../shared/intelligence";
 import { nextReview } from "../../../shared/memory";
-import { percent, EmptyState, LoadState } from "./common";
-import { ReferenceMap } from "./ReferenceMap";
+import { GraphView } from "../components/GraphView";
+import { Legend } from "../components/Legend";
+import { NodeGlyph } from "../components/NodeGlyph";
 import { InterfaceIcon } from "../components/InterfaceIcon";
-import { shortCourse } from "./presentation";
+import { useWorkspace } from "../local/store";
+import { semestersOf } from "../lib/semester";
+import type { GraphResponse } from "../contracts";
+import { percent, EmptyState, LoadState } from "./common";
 const Map3D = lazy(() => import("./Map3D"));
+
 class GraphBoundary extends Component<
   { children: ReactNode; onFallback: () => void },
   { failed: boolean }
@@ -27,9 +31,9 @@ class GraphBoundary extends Component<
   render() {
     return this.state.failed ? (
       <div className="empty-state">
-        <p>3D rendering is unavailable on this device.</p>
+        <p>This graph view could not be opened.</p>
         <button className="btn" onClick={this.props.onFallback}>
-          Use the 2D map
+          Use the concept list
         </button>
       </div>
     ) : (
@@ -37,134 +41,302 @@ class GraphBoundary extends Component<
     );
   }
 }
-export function KnowledgeMap() {
-  const { data, error } = useWorkspace(),
-    [params] = useSearchParams(),
-    [query, setQuery] = useState(params.get("search") ?? ""),
-    [course, setCourse] = useState(""),
-    [risk, setRisk] = useState(params.get("risk") === "true"),
-    [exam, setExam] = useState(""),
-    [selected, setSelected] = useState<string | null>(params.get("concept")),
-    [filters, setFilters] = useState(false),
-    [mode, setMode] = useState<"3d" | "2d" | "list">("2d"),
-    [sizeMode, setSizeMode] = useState<"connections" | "uniform">(
-      "connections",
-    );
+
+/** Uses Synapse's original hub-and-spoke canvas renderer with the ReCall workspace. */
+export function KnowledgeMap({ active = true }: { active?: boolean }) {
+  const { data, error } = useWorkspace();
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get("search") ?? "");
+  const [course, setCourse] = useState("");
+  const [semester, setSemester] = useState("");
+  const [risk, setRisk] = useState(params.get("risk") === "true");
+  const [exam, setExam] = useState("");
+  const [selected, setSelected] = useState<string | null>(
+    params.get("concept"),
+  );
+  const [filters, setFilters] = useState(false);
+  const [mode, setMode] = useState<"2d" | "3d" | "list">("2d");
+  const [sizeMode, setSizeMode] = useState<"connections" | "uniform">(
+    "connections",
+  );
+  // The map remains mounted between pages. Apply explicit navigation intents only
+  // when it becomes active; ordinary sidebar navigation retains its current view.
+  useEffect(() => {
+    if (!active) return;
+    if (params.has("search")) setQuery(params.get("search") ?? "");
+    if (params.has("risk")) setRisk(params.get("risk") === "true");
+    if (params.has("concept")) setSelected(params.get("concept"));
+  }, [active, params]);
   const graph = useMemo<GraphResponse>(() => {
     if (!data)
       return { courses: [], nodes: [], edges: [], crossCourseLinks: [] };
-    const selection = data.exams.find((e) => e.id === exam);
+    const examination = data.exams.find((e) => e.id === exam);
+    const allowedCourses = data.courses.filter(
+      (c) =>
+        (!course || c.id === course) &&
+        (!semester || c.semester === semester) &&
+        (!examination || examination.courseIds.includes(c.id)),
+    );
+    const courseIds = new Set(allowedCourses.map((c) => c.id));
     const nodes = data.concepts
       .filter(
         (c) =>
-          (!course || c.courseId === course) &&
+          courseIds.has(c.courseId) &&
           (!risk || c.retention < data.preferences.target) &&
-          (!selection || selection.courseIds.includes(c.courseId)) &&
           (!query || words(query).some((w) => words(c.label).includes(w))),
       )
       .map((c) => ({
         ...c,
         connectionCount: sizeMode === "uniform" ? 0 : c.connectionCount,
-        unassessed: !data.reviews.some((r) => r.conceptId === c.id),
       }));
-    const ids = new Set(nodes.map((n) => n.id));
+    const ids = new Set(nodes.map((c) => c.id));
     return {
-      courses: data.courses.filter((c) =>
+      courses: allowedCourses.filter((c) =>
         nodes.some((n) => n.courseId === c.id),
       ),
       nodes,
       edges: data.edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
-      crossCourseLinks: [],
+      crossCourseLinks: (data.crossCourseLinks ?? []).filter((l) =>
+        l.sharedConceptIds.some((id) => ids.has(id)),
+      ),
     };
-  }, [data, course, query, risk, exam, sizeMode]);
+  }, [data, course, semester, risk, exam, query, sizeMode]);
+  useEffect(() => {
+    if (selected && data && !graph.nodes.some((c) => c.id === selected))
+      setSelected(null);
+  }, [selected, data, graph]);
   if (!data) return <LoadState error={error} />;
   if (!data.concepts.length)
     return (
       <EmptyState
         title="A map starts with one idea."
-        description="Bring your notes and confirm the concepts you want to remember."
+        description="Upload your course notes to build your first concept map."
         to="/app/upload"
         action="Add your first notes"
       />
     );
-  const current = data.concepts.find(
-      (c) => c.id === (selected ?? graph.nodes[0]?.id),
-    ),
-    source = data.sources.find((s) => s.id === current?.sourceId);
-  const hits = current
-    ? data.questions.filter((q) => q.confirmed && q.conceptId === current.id)
-        .length
-    : 0;
-  const due = current
-    ? new Date(
-        nextReview(
-          current.lastReviewed,
-          current.stability,
-          current.initial,
-          data.preferences.target,
-        ),
-      )
-    : null;
-  return (
-    <div className="feature-page map-page">
-      <header className="section-heading">
-        <h1>Knowledge Map</h1>
-        <div className="map-toolbar">
-          <label className="map-search">
-            <span className="sr-only">Find a concept</span>
-            <InterfaceIcon name="search" size={14} />
-            <input
-              type="search"
-              placeholder="Find a concept"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <button
-            className="btn"
-            aria-expanded={filters}
-            onClick={() => setFilters((v) => !v)}
-          >
-            Filters
-          </button>
-          <div className="segmented" aria-label="Map display">
-            <button
-              className={mode !== "list" ? "selected" : ""}
-              aria-pressed={mode !== "list"}
-              onClick={() => setMode("2d")}
-            >
-              Map
-            </button>
-            <button
-              className={mode === "list" ? "selected" : ""}
-              aria-pressed={mode === "list"}
-              onClick={() => setMode("list")}
-            >
-              List
-            </button>
-          </div>
+  const current = data.concepts.find((c) => c.id === selected);
+  const currentCourse = data.courses.find((c) => c.id === current?.courseId);
+  const source = data.sources.find((s) => s.id === current?.sourceId);
+  const record = current ? data.courseImports?.[current.courseId] : undefined;
+  const reviewNext = [...graph.nodes]
+    .sort(
+      (a, b) =>
+        a.retention - b.retention || b.connectionCount - a.connectionCount,
+    )
+    .slice(0, 3);
+  const popup = current && (
+    <section className="popup" aria-label={`${current.label} details`}>
+      <header className="popup-head">
+        <NodeGlyph
+          retention={current.retention}
+          confidence={current.confidence}
+          r={9}
+        />
+        <div className="popup-title">
+          <h2>{current.label}</h2>
+          <p>{currentCourse?.name}</p>
         </div>
-      </header>
-      {filters && (
-        <section
-          className="filter-bar map-filter-panel"
-          aria-label="Map filters"
+        <button
+          className="icon-btn icon-btn-small"
+          onClick={() => setSelected(null)}
+          aria-label="Close concept details"
         >
-          <label className="field">
-            Course
-            <select
-              aria-label="Course"
-              value={course}
-              onChange={(e) => setCourse(e.target.value)}
-            >
-              <option value="">All courses</option>
-              {data.courses.map((c) => (
+          <InterfaceIcon name="close" />
+        </button>
+      </header>
+      <dl className="stats">
+        <div>
+          <dt>Estimated retention</dt>
+          <dd>{percent(current.retention)}</dd>
+        </div>
+        <div>
+          <dt>Assessed understanding</dt>
+          <dd>
+            {current.confidence === null
+              ? "Not assessed"
+              : percent(current.confidence)}
+          </dd>
+        </div>
+      </dl>
+      <p className="synapse-concept-summary">{current.description}</p>
+      {current.parentId && (
+        <p className="help-text">
+          Part of{" "}
+          {data.concepts.find((c) => c.id === current.parentId)?.label ??
+            "a parent concept"}
+        </p>
+      )}
+      <p className="help-text">
+        {current.connectionCount} connections · Review{" "}
+        {new Date(
+          nextReview(
+            current.lastReviewed,
+            current.stability,
+            current.initial,
+            data.preferences.target,
+          ),
+        ).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+      </p>
+      <p className="help-text">
+        From{" "}
+        <Link to={`/app/library?concept=${current.id}`}>
+          {source?.name ?? "Your notes"}
+          {current.page ? `, p. ${current.page}` : ""}
+        </Link>
+      </p>
+      <div className="btn-row">
+        <Link
+          className="btn btn-primary"
+          to={`/app/review?concept=${current.id}`}
+        >
+          Start recall
+        </Link>
+        <Link
+          className="btn"
+          to={`/app/review?concept=${current.id}&method=teach-back`}
+        >
+          Teach back
+        </Link>
+      </div>
+      <details className="synapse-source-details">
+        <summary>Source, review history & connections</summary>
+        <p>
+          {data.reviews.filter((r) => r.conceptId === current.id).length} review
+          events. Predictions are estimates.
+        </p>
+        <blockquote>{current.excerpt}</blockquote>
+        {data.edges
+          .filter((e) => e.source === current.id || e.target === current.id)
+          .map((e) => {
+            const other = data.concepts.find(
+              (c) => c.id === (e.source === current.id ? e.target : e.source),
+            );
+            return (
+              other && (
+                <button
+                  className="text-button"
+                  key={other.id}
+                  onClick={() => {
+                    setSelected(other.id);
+                    setQuery("");
+                    setCourse("");
+                    setSemester("");
+                    setRisk(false);
+                    setExam("");
+                  }}
+                >
+                  {other.label} · {e.relationType}
+                </button>
+              )
+            );
+          })}
+        {!!currentCourse?.industrySkills.length && (
+          <p>
+            Industry skills: {currentCourse.industrySkills.join(", ")}.{" "}
+            {currentCourse.skillsSummary}
+          </p>
+        )}
+      </details>
+      {!!record?.warnings?.length && (
+        <p className="note note-info">{record.warnings.join(" ")}</p>
+      )}
+      {(record?.sourceChars ?? 0) > (record?.usedChars ?? Infinity) && (
+        <p className="note note-info">
+          The map used the first 60,000 characters of these notes.
+        </p>
+      )}
+    </section>
+  );
+  return (
+    <div className="feature-page synapse-map">
+      <header className="synapse-map-heading">
+        <div>
+          <h1>Knowledge Map</h1>
+          <p>
+            {graph.nodes.length} concepts · {graph.courses.length}{" "}
+            {graph.courses.length === 1 ? "course" : "courses"} ·{" "}
+            {graph.nodes.filter((n) => n.retention < 0.5).length} below 50%
+            predicted retention
+          </p>
+        </div>
+        <Link className="btn btn-primary" to="/app/upload">
+          <InterfaceIcon name="upload" size={15} /> Upload course
+        </Link>
+      </header>
+      <div className="synapse-map-toolbar">
+        <label className="synapse-map-search">
+          <InterfaceIcon name="search" size={16} />
+          <input
+            aria-label="Find a concept"
+            type="search"
+            placeholder="Find a concept"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <label className="course-filter">
+          <span className="sr-only">Show course</span>
+          <select value={course} onChange={(e) => setCourse(e.target.value)}>
+            <option value="">All courses</option>
+            {data.courses
+              .filter(
+                (c) =>
+                  c.status === "ready" &&
+                  (!semester || c.semester === semester),
+              )
+              .map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
+          </select>
+        </label>
+        {!!semestersOf(data.courses).length && (
+          <label className="course-filter">
+            <span className="sr-only">Show semester</span>
+            <select
+              value={semester}
+              onChange={(e) => {
+                setSemester(e.target.value);
+                setCourse("");
+              }}
+            >
+              <option value="">All semesters</option>
+              {semestersOf(data.courses).map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
             </select>
           </label>
+        )}
+        <button
+          className={`btn${filters ? " is-on" : ""}`}
+          aria-expanded={filters}
+          onClick={() => setFilters((v) => !v)}
+        >
+          <InterfaceIcon name="filter" size={15} /> Filters
+        </button>
+        <div className="segmented" aria-label="Map display">
+          <button
+            aria-pressed={mode !== "list"}
+            className={mode !== "list" ? "selected" : ""}
+            onClick={() => setMode("2d")}
+          >
+            Map
+          </button>
+          <button
+            aria-pressed={mode === "list"}
+            className={mode === "list" ? "selected" : ""}
+            onClick={() => setMode("list")}
+          >
+            List
+          </button>
+        </div>
+      </div>
+      {filters && (
+        <section className="synapse-map-filters" aria-label="Map filters">
           <label className="field">
             Examination
             <select
@@ -207,196 +379,135 @@ export function KnowledgeMap() {
           </button>
         </section>
       )}
-      {!graph.nodes.length ? (
-        <p className="empty-copy">
-          No concepts match these filters. Change your search or clear the
-          filters.
+      {error && (
+        <p role="alert" className="note note-error">
+          {error} Your last loaded map remains visible.
         </p>
-      ) : (
-        <div className="knowledge-layout">
-          <div>
-            <div className="map-surface">
-              {mode === "3d" ? (
-                <GraphBoundary onFallback={() => setMode("2d")}>
-                  <Suspense fallback={<LoadState />}>
-                    <Map3D
-                      graph={graph}
-                      onSelect={setSelected}
-                      sizeMode={sizeMode}
-                    />
-                  </Suspense>
-                </GraphBoundary>
-              ) : mode === "2d" ? (
-                <ReferenceMap
-                  graph={graph}
-                  selected={current?.id ?? null}
-                  onSelect={setSelected}
+      )}
+      {!graph.nodes.length ? (
+        <div className="synapse-map-empty">
+          <h2>No concepts match these filters.</h2>
+          <button
+            className="btn"
+            onClick={() => {
+              setQuery("");
+              setCourse("");
+              setSemester("");
+              setRisk(false);
+              setExam("");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : mode === "list" ? (
+        <div className="synapse-map-list-layout">
+          <div className="concept-list">
+            {graph.nodes.map((c) => (
+              <button
+                className={`concept-row${selected === c.id ? " is-selected" : ""}`}
+                key={c.id}
+                onClick={() => setSelected(c.id)}
+              >
+                <NodeGlyph
+                  retention={c.retention}
+                  confidence={c.confidence}
+                  r={8}
                 />
-              ) : (
-                <div className="concept-list">
-                  {graph.nodes.map((c) => (
+                <span>
+                  <strong>{c.label}</strong>
+                  <small>
+                    {data.courses.find((x) => x.id === c.courseId)?.name}
+                  </small>
+                </span>
+                <span>{percent(c.retention)} estimated</span>
+                <span>
+                  {c.confidence === null
+                    ? "Not assessed"
+                    : percent(c.confidence) + " assessed"}
+                </span>
+              </button>
+            ))}
+          </div>
+          {popup && <aside>{popup}</aside>}
+        </div>
+      ) : (
+        <section
+          className="graph-stage synapse-graph-stage"
+          aria-label="Course concept map"
+        >
+          <GraphBoundary key={mode} onFallback={() => setMode("list")}>
+            {mode === "3d" ? (
+              <Suspense fallback={<LoadState />}>
+                <Map3D
+                  graph={graph}
+                  onSelect={setSelected}
+                  sizeMode={sizeMode}
+                />
+              </Suspense>
+            ) : (
+              <GraphView
+                graph={graph}
+                selectedId={selected}
+                onSelect={setSelected}
+                popup={popup}
+                active={active}
+              />
+            )}
+          </GraphBoundary>
+          {mode === "3d" && popup && (
+            <aside className="synapse-three-popup">{popup}</aside>
+          )}
+          {!selected && (
+            <aside
+              className="review-next synapse-review-next"
+              aria-label="Review next"
+            >
+              <h2>Review next</h2>
+              <ol>
+                {reviewNext.map((c) => (
+                  <li key={c.id}>
                     <button
-                      className="concept-row"
-                      key={c.id}
+                      className="review-row"
                       onClick={() => setSelected(c.id)}
                     >
-                      <span>
-                        <strong>{c.label}</strong>
-                        <small>
-                          {shortCourse(
-                            data.courses.find((x) => x.id === c.courseId)
-                              ?.name ?? "",
-                          )}
-                        </small>
-                      </span>
-                      <span>{percent(c.retention)} estimated</span>
-                      <span>
-                        {c.confidence === null
-                          ? "Not assessed"
-                          : percent(c.confidence) + " assessed"}
+                      <NodeGlyph
+                        retention={c.retention}
+                        confidence={c.confidence}
+                        r={5}
+                      />
+                      <span className="review-text">
+                        <span className="review-label">{c.label}</span>
+                        <span className="review-meta">
+                          {percent(c.retention)} predicted retention ·{" "}
+                          {c.confidence === null ? "not assessed" : "assessed"}
+                        </span>
                       </span>
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <p className="graph-caption">
-              Select a concept to see its links · colour = estimated retention ·
-              ring = assessed understanding
-            </p>
-          </div>
-          {current && (
-            <aside
-              className="concept-detail"
-              aria-label={`${current.label} details`}
-            >
-              <p className="concept-course">
-                {shortCourse(
-                  data.courses.find((c) => c.id === current.courseId)?.name ??
-                    "",
-                )}
-              </p>
-              <h2>{current.label}</h2>
-              <p>{current.description}</p>
-              <dl className="detail-stats">
-                <div>
-                  <dt>
-                    retention ·{" "}
-                    {current.retention < data.preferences.target
-                      ? "at risk"
-                      : "estimated"}
-                  </dt>
-                  <dd
-                    className={current.retention < 0.5 ? "memory-at-risk" : ""}
-                  >
-                    {percent(current.retention)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>understanding</dt>
-                  <dd>
-                    {current.confidence === null
-                      ? "—"
-                      : percent(current.confidence)}
-                  </dd>
-                </div>
-              </dl>
-              <p className="detail-summary">
-                {due && due.getTime() <= Date.now()
-                  ? "Review today"
-                  : due
-                    ? `Review ${due.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
-                    : "Not assessed"}
-                {hits
-                  ? ` · asked in ${hits} past paper${hits === 1 ? "" : "s"}`
-                  : ""}
-                <br />
-                From{" "}
-                <Link
-                  className="detail-source-link"
-                  to={"/app/library?concept=" + current.id}
-                >
-                  {source?.name ?? "Your notes"}
-                  {current.page ? `, p. ${current.page}` : ""}
-                </Link>
-              </p>
-              <div className="btn-row">
-                <Link
-                  className="btn btn-primary"
-                  to={"/app/review?concept=" + current.id}
-                >
-                  Start recall
-                </Link>
-                <Link
-                  className="btn"
-                  to={
-                    "/app/review?concept=" + current.id + "&method=teach-back"
-                  }
-                >
-                  Teach back
-                </Link>
-              </div>
-              <details className="concept-extra">
-                <summary>Source, review history & connections</summary>
-                <p className="help-text">
-                  {
-                    data.reviews.filter((r) => r.conceptId === current.id)
-                      .length
-                  }{" "}
-                  review events. Limited history means limited prediction
-                  confidence.
-                </p>
-                <blockquote>{current.excerpt}</blockquote>
-                {data.edges
-                  .filter(
-                    (e) => e.source === current.id || e.target === current.id,
-                  )
-                  .map((e) => {
-                    const other = data.concepts.find(
-                      (c) =>
-                        c.id ===
-                        (e.source === current.id ? e.target : e.source),
-                    );
-                    return (
-                      other && (
-                        <button
-                          className="text-button"
-                          key={other.id}
-                          onClick={() => {
-                            setSelected(other.id);
-                            setQuery("");
-                            setCourse("");
-                            setRisk(false);
-                          }}
-                        >
-                          {other.label} · {e.relationType}
-                        </button>
-                      )
-                    );
-                  })}
-                <p className="help-text">
-                  Gray nodes have no recall evidence. Size shows{" "}
-                  {sizeMode === "connections"
-                    ? "connectivity"
-                    : "uniform importance"}
-                  . Estimates are not measured memory.
-                </p>
-              </details>
+                  </li>
+                ))}
+              </ol>
             </aside>
           )}
-        </div>
+          <Legend
+            showCross={graph.edges.some((e) => e.isCrossCourse)}
+            variant={mode}
+            showSize={sizeMode === "connections"}
+          />
+        </section>
       )}
-      <details className="map-accessible">
+      <p className="synapse-map-caption">
+        Drag to pan · scroll to zoom · select a concept for details. Colour =
+        predicted retention, outline = assessed understanding, size =
+        connections.
+      </p>
+      <details className="map-accessible synapse-accessible">
         <summary>Accessible concept selector</summary>
-        <p className="help-text">
-          Choose a concept with the keyboard or screen reader. The detail panel
-          contains the same information as the map.
-        </p>
         <div className="capture-links">
           {graph.nodes.map((c) => (
             <button
-              key={c.id}
               className="btn btn-small"
+              key={c.id}
               onClick={() => {
                 setSelected(c.id);
                 setMode("list");
@@ -410,6 +521,17 @@ export function KnowledgeMap() {
           ))}
         </div>
       </details>
+      <p className="synapse-credit">
+        Graph renderer adapted from{" "}
+        <a
+          href="https://github.com/Ojas-Patil26/synapse"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Synapse by Ojas Patil
+        </a>
+        .
+      </p>
     </div>
   );
 }

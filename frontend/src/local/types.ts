@@ -1,6 +1,7 @@
-import type { ConceptNode, Course, Edge } from "../contracts";
+import type { ConceptNode, Course, Edge, CrossCourseLink } from "../contracts";
 import type { Assessment, PaperMatch } from "../../../shared/intelligence";
 export interface Source {
+  s3Key?: string;
   id: string;
   name: string;
   text: string;
@@ -9,6 +10,7 @@ export interface Source {
   pages?: { page: number; text: string }[];
 }
 export interface LocalConcept extends ConceptNode {
+  parentId?: string;
   description: string;
   keyIdeas: string[];
   sourceId: string;
@@ -27,6 +29,9 @@ export type ReviewMethod =
   | "interview"
   | "self-review";
 export interface ReviewEvent {
+  assessment?: Assessment;
+  language?: string;
+  question?: string;
   id: string;
   userId: string;
   conceptId: string;
@@ -71,6 +76,7 @@ export interface Preferences {
   provider: "deterministic" | "enhanced";
 }
 export interface Workspace {
+  voiceSessions?: import("../../../shared/voice").VoicePracticeSession[];
   version: 1;
   id: string;
   demo: boolean;
@@ -84,6 +90,18 @@ export interface Workspace {
   captures: Capture[];
   draft: string;
   deferrals?: Record<string, string>;
+  crossCourseLinks?: CrossCourseLink[];
+  courseImports?: Record<
+    string,
+    {
+      sourceIds: string[];
+      jobId?: string;
+      model?: string;
+      sourceChars?: number;
+      usedChars?: number;
+      warnings?: string[];
+    }
+  >;
   preferences: Preferences;
 }
 export const DEFAULT_PREFERENCES: Preferences = {

@@ -1,6 +1,8 @@
 // Optional loopback-only enhancement server. Local knowledge remains in the browser.
 import { createServer } from "node:http";
 import { configuredService, requestSchema } from "./product/providers";
+import { handleCourseRoutes } from "./product/course-routes";
+import { handleVoiceRoutes } from "./product/voice-routes";
 const service = configuredService(),
   port = Number(process.env.AI_PORT ?? 4050);
 const origins = new Set(["http://localhost:5173", "http://127.0.0.1:5173"]);
@@ -22,12 +24,15 @@ const server = createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       ...headers,
-      "Access-Control-Allow-Methods": "POST,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+      "Access-Control-Allow-Headers":
+        "Content-Type,Authorization,X-ReCall-Workspace",
     });
     res.end();
     return;
   }
+  if (await handleCourseRoutes(req, res, headers)) return;
+  if (await handleVoiceRoutes(req, res, headers)) return;
   if (req.url !== "/api/v1/intelligence" || req.method !== "POST") {
     res.writeHead(404, headers);
     res.end(JSON.stringify({ error: "not_found" }));

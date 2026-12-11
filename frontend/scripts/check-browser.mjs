@@ -6,8 +6,24 @@ import { dirname, resolve } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
 const mode = process.argv[2] ?? "product";
-process.env.VITE_APP_MODE = mode === "legacy" ? "demo" : "local";
-const port = mode === "legacy" ? 5181 : mode === "offline" ? 5182 : 5180;
+process.env.VITE_APP_MODE =
+  mode === "supabase" ? "supabase" : mode === "legacy" ? "demo" : "local";
+if (mode === "supabase") {
+  process.env.VITE_SUPABASE_URL = "https://recall-test.supabase.co";
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_only";
+}
+const port =
+  mode === "voice-live"
+    ? 5185
+    : mode === "supabase"
+    ? 5183
+    : mode === "accessibility"
+      ? 5184
+    : mode === "legacy"
+      ? 5181
+      : mode === "offline"
+        ? 5182
+        : 5180;
 let server, child;
 const close = async () => {
   child?.kill("SIGTERM");
@@ -31,16 +47,22 @@ try {
     await server.listen();
   }
   const scripts =
-    mode === "legacy"
-      ? ["e2e-demo.mjs"]
-      : mode === "offline"
-        ? ["e2e-offline.mjs"]
-        : [
-            "e2e-product.mjs",
-            "e2e-voice.mjs",
-            "e2e-ingest.mjs",
-            "e2e-accessibility.mjs",
-          ];
+    mode === "voice-live"
+      ? ["e2e-voice-live.mjs"]
+      : mode === "supabase"
+      ? ["e2e-supabase.mjs"]
+      : mode === "accessibility"
+        ? ["e2e-accessibility.mjs"]
+      : mode === "legacy"
+        ? ["e2e-demo.mjs"]
+        : mode === "offline"
+          ? ["e2e-offline.mjs"]
+          : [
+              "e2e-product.mjs",
+              "e2e-voice.mjs",
+              "e2e-ingest.mjs",
+              "e2e-accessibility.mjs",
+            ];
   for (const script of scripts)
     await new Promise((resolve, reject) => {
       child = spawn(process.execPath, [resolvePath(script)], {

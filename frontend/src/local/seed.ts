@@ -84,6 +84,7 @@ export function emptyWorkspace(id: string, demo = false): Workspace {
     edges: [],
     sources: [],
     reviews: [],
+    voiceSessions: [],
     exams: [],
     questions: [],
     captures: [],

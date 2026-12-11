@@ -9,6 +9,6 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { "/api/v1/intelligence": "http://127.0.0.1:4050" },
+    proxy: { "/api/v1": "http://127.0.0.1:4050" },
   },
 });

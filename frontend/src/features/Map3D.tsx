@@ -107,9 +107,15 @@ export default function Map3D({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() =>
-      setSize({ width: el.clientWidth, height: el.clientHeight }),
-    );
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth && el.clientHeight)
+        setSize((previous) =>
+          previous.width === el.clientWidth &&
+          previous.height === el.clientHeight
+            ? previous
+            : { width: el.clientWidth, height: el.clientHeight },
+        );
+    });
     ro.observe(el);
     ref.current
       ?.renderer()
@@ -121,7 +127,7 @@ export default function Map3D({
     );
     io.observe(el);
     const visibility = () =>
-      document.hidden
+      document.hidden || !el.getClientRects().length
         ? ref.current?.pauseAnimation()
         : ref.current?.resumeAnimation();
     document.addEventListener("visibilitychange", visibility);

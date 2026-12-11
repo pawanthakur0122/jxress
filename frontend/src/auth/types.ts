@@ -21,9 +21,14 @@ export interface AuthClient {
   /** Emails a password-reset code. */
   forgotPassword(email: string): Promise<void>;
   /** Sets a new password using the emailed reset code. */
-  resetPassword(email: string, code: string, newPassword: string): Promise<void>;
+  resetPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+  ): Promise<void>;
   signOut(): void;
   getIdToken(): Promise<string | null>;
+  onSessionChange?(listener: (session: Session | null) => void): () => void;
 }
 
 export class AuthError extends Error {

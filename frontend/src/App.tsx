@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { USE_LOCAL } from "./config";
+import { USE_WORKSPACE } from "./config";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 const Account = lazy(() =>
   import("./pages/Account").then((m) => ({ default: m.Account })),
@@ -40,6 +40,9 @@ const KnowledgeMap = lazy(() =>
 );
 const Capture = lazy(() =>
   import("./features/Capture").then((m) => ({ default: m.Capture })),
+);
+const CourseUpload = lazy(() =>
+  import("./features/CourseUpload").then((m) => ({ default: m.CourseUpload })),
 );
 const Exams = lazy(() =>
   import("./features/Exams").then((m) => ({ default: m.Exams })),
@@ -89,26 +92,33 @@ export function App() {
             <Route index element={<AppIndex />} />
             <Route
               path="upload"
-              element={USE_LOCAL ? <Capture /> : <Upload />}
+              element={USE_WORKSPACE ? <CourseUpload /> : <Upload />}
             />
-            <Route path="home" element={USE_LOCAL ? <Dashboard /> : <Home />} />
-            <Route path="guide" element={USE_LOCAL ? <Library /> : <Guide />} />
+            <Route
+              path="home"
+              element={USE_WORKSPACE ? <Dashboard /> : <Home />}
+            />
+            <Route
+              path="guide"
+              element={USE_WORKSPACE ? <Library /> : <Guide />}
+            />
             <Route
               path="exams"
-              element={USE_LOCAL ? <Exams /> : <ExamPrep />}
+              element={USE_WORKSPACE ? <Exams /> : <ExamPrep />}
             />
             <Route
               path="guide/:conceptId"
               element={
-                USE_LOCAL ? (
+                USE_WORKSPACE ? (
                   <Navigate to="/app/library" replace />
                 ) : (
                   <GuideEntryPage />
                 )
               }
             />
-            {USE_LOCAL && (
+            {USE_WORKSPACE && (
               <>
+                <Route path="notes" element={<Capture />} />
                 <Route path="map" element={<KnowledgeMap />} />
                 <Route path="review" element={<Review />} />
                 <Route path="voice" element={<VoiceStudio />} />
@@ -121,7 +131,7 @@ export function App() {
             )}
             <Route
               path="account"
-              element={USE_LOCAL ? <Settings /> : <Account />}
+              element={USE_WORKSPACE ? <Settings /> : <Account />}
             />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

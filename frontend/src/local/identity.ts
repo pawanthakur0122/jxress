@@ -1,6 +1,9 @@
 // A device workspace is not a remotely authenticated account. No passwords are stored.
 export const LOCAL_SESSION = "recall.device-session";
+import { USE_SUPABASE } from "../config";
+import { cloudWorkspaceId } from "../cloud/client";
 export function workspaceId(): string {
+  if (USE_SUPABASE) return cloudWorkspaceId();
   const session = JSON.parse(sessionStorage.getItem(LOCAL_SESSION) ?? "null");
   if (!session?.idToken?.startsWith("device:"))
     throw new Error("Open a device workspace first.");

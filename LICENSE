@@ -19,3 +19,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Attribution
+-----------
+ReCall includes and adapts code from Synapse, created by Ojas Patil:
+https://github.com/Ojas-Patil26/synapse
+
+Credit belongs to Ojas Patil for the original upload interface, concept extraction
+and graph-building pipeline, interactive knowledge-map renderer, learning model,
+and the other inherited Synapse components. ReCall's additions and adaptations
+retain the original copyright notice and MIT license above.
+
+Reference source: Synapse commit 8b8b85846e634affccbc92456e6fd78032fc4358.

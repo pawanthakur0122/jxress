@@ -1,5 +1,9 @@
 # Zero-cost deployment guidance
 
+For the authenticated **Supabase + Vercel** deployment, use
+[this setup guide](SUPABASE_VERCEL.md). The guidance below covers the standalone
+device application and alternative static hosts.
+
 No deployment or infrastructure provisioning was performed. Device mode is a static
 application: there is no paid database, account service, hosted transcription or AI requirement.
 

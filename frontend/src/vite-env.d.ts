@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_APP_MODE?: "local" | "demo" | "cloud";
+  readonly VITE_APP_MODE?: "local" | "demo" | "cloud" | "supabase";
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   readonly VITE_USE_FIXTURES?: string;
   readonly VITE_MOCK_AUTH?: string;
   readonly VITE_API_BASE_URL?: string;

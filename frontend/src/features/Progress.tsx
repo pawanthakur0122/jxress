@@ -1,3 +1,4 @@
+import { VoicePracticeReport } from "./VoicePracticeReport";
 import { Link } from "react-router-dom";
 import { DAY } from "../../../shared/memory";
 import { useWorkspace } from "../local/store";
@@ -6,7 +7,7 @@ import { memoryStatus, shortCourse } from "./presentation";
 export function Progress() {
   const { data, error } = useWorkspace();
   if (!data) return <LoadState error={error} />;
-  if (!data.concepts.length)
+  if (!data.concepts.length && !data.voiceSessions?.length)
     return (
       <EmptyState
         title="Progress starts with practice."
@@ -55,6 +56,36 @@ export function Progress() {
           <p className="lede">Last 8 weeks</p>
         </div>
       </header>
+      <section
+        className="voice-progress-section"
+        aria-label="Voice Studio practice history"
+      >
+        <div className="section-heading">
+          <div>
+            <h2>Voice Studio practice</h2>
+            <p className="help-text">
+              Preparation categories, answer percentages and topics covered.
+              Sessions update as answers are assessed.
+            </p>
+          </div>
+          <Link className="btn" to="/app/voice">
+            Start voice practice
+          </Link>
+        </div>
+        {data.voiceSessions?.length ? (
+          data.voiceSessions
+            .slice()
+            .reverse()
+            .map((session) => (
+              <VoicePracticeReport key={session.id} session={session} />
+            ))
+        ) : (
+          <p className="empty-copy">
+            Your Voice Studio sessions will appear here after you begin
+            practice.
+          </p>
+        )}
+      </section>
       <div className="progress-metrics">
         <div>
           <strong>

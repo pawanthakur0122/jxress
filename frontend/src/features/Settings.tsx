@@ -10,6 +10,7 @@ import {
 import { useSession } from "../state/session";
 import { LoadState } from "./common";
 import type { Preferences } from "../local/types";
+import { USE_SUPABASE } from "../config";
 export function Settings() {
   const { data, error } = useWorkspace(),
     { signOut } = useSession(),
@@ -23,7 +24,13 @@ export function Settings() {
     void mutate((w) => {
       Object.assign(w.preferences, patch);
     })
-      .then(() => setMessage("Preferences saved on this device."))
+      .then(() =>
+        setMessage(
+          USE_SUPABASE
+            ? "Preferences saved to your account."
+            : "Preferences saved on this device.",
+        ),
+      )
       .catch((e) => setMessage(e.message));
   const notify = async () => {
     if (!("Notification" in window)) {
@@ -47,8 +54,9 @@ export function Settings() {
           <p className="recall-section-index">YOUR PREFERENCES</p>
           <h1>Settings</h1>
           <p className="lede">
-            A private workspace stored in this browser. No cloud account is
-            being created.
+            {USE_SUPABASE
+              ? "A private workspace saved to your Supabase account."
+              : "A private workspace stored in this browser. No cloud account is being created."}
           </p>
         </div>
       </div>
@@ -161,6 +169,9 @@ export function Settings() {
                 ["en-IN", "English (India)"],
                 ["en-GB", "English (UK)"],
                 ["en-AU", "English (Australia)"],
+                ["hi-IN", "हिन्दी (Hindi)"],
+                ["kn-IN", "ಕನ್ನಡ (Kannada)"],
+                ["te-IN", "తెలుగు (Telugu)"],
               ].map(([code, label]) => (
                 <option key={code} value={code}>
                   {label}
@@ -287,16 +298,28 @@ export function Settings() {
       <section className="panel form-stack">
         <h2>Your data and offline access</h2>
         <p>
-          Sources, concepts, assessment answers and review events are stored in
-          IndexedDB on this device. They are not encrypted against someone using
-          the same browser profile. Local workspaces are not multi-user
-          authentication.
+          {USE_SUPABASE ? (
+            "Sources, concepts, assessment answers and review events are saved in Supabase and restricted to your account."
+          ) : (
+            <>
+              Sources, concepts, assessment answers and review events are stored
+              in IndexedDB on this device. They are not encrypted against
+              someone using the same browser profile. Local workspaces are not
+              multi-user authentication.
+            </>
+          )}
         </p>
         <p className="help-text">
-          Installed production builds can reopen offline after the application
-          shell has cached. Local notes and reviews do not need a network. OCR
-          downloads and browser voice may need connectivity. No cloud
-          synchronization is claimed.
+          {USE_SUPABASE ? (
+            "An internet connection is required to load and save. Changes are confirmed only after the database accepts them. Other devices refresh on navigation or within one minute."
+          ) : (
+            <>
+              Installed production builds can reopen offline after the
+              application shell has cached. Local notes and reviews do not need
+              a network. OCR downloads and browser voice may need connectivity.
+              No cloud synchronization is claimed.
+            </>
+          )}
         </p>
         <button
           className="btn"
@@ -323,8 +346,10 @@ export function Settings() {
           <p className="help-text">
             In a production build served over HTTPS or localhost, use your
             browser’s Install app action. On iPhone, use Safari → Share → Add to
-            Home Screen. Visit your workspace online once before using it
-            offline.
+            Home Screen.{" "}
+            {USE_SUPABASE
+              ? "Supabase workspaces need an internet connection."
+              : "Visit your workspace online once before using it offline."}
           </p>
         </details>
         {data.demo && (

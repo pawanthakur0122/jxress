@@ -37,6 +37,8 @@ try {
     "/app/review",
     "/app/ask",
     "/app/capture",
+    "/app/upload",
+    "/app/notes",
     "/app/voice",
     "/app/library",
     "/app/progress",
@@ -45,7 +47,7 @@ try {
     await page.goto(base + route);
     await page.locator(".feature-page").first().waitFor();
     if (route === "/app/map") {
-      await page.locator(".reference-map-svg").waitFor();
+      await page.locator(".graph-wrap canvas").waitFor();
     }
     result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -100,7 +102,7 @@ try {
     "mobile dark accessibility",
   );
   console.log(
-    "PASS: axe WCAG A/AA checks on landing, ten workspace routes, command dialog and mobile dark mode; working Three.js canvas",
+    "PASS: axe WCAG A/AA checks on landing, workspace routes, command dialog and mobile dark mode; working Three.js canvas",
   );
 } finally {
   await browser.close();

@@ -1,0 +1,117 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  VoiceService,
+  voiceConfiguration,
+  voiceSessionSchema,
+  voiceEvaluationSchema,
+  voiceClosingSchema,
+} from "./voice";
+import { ownerOf } from "./auth";
+import { HttpError, describeError } from "../lambda/lib/http";
+import { geminiFailure } from "../lambda/lib/gemini/client";
+const service = new VoiceService();
+
+export async function handleVoiceRoutes(
+  req: IncomingMessage,
+  res: ServerResponse,
+  headers: Record<string, string>,
+): Promise<boolean> {
+  const path = req.url?.split("?")[0];
+  if (!path?.startsWith("/api/v1/voice/")) return false;
+  const reply = (status: number, body: unknown) => {
+    res.writeHead(status, headers);
+    res.end(JSON.stringify(body));
+  };
+  try {
+    if (path === "/api/v1/voice/config" && req.method === "GET") {
+      reply(200, voiceConfiguration());
+      return true;
+    }
+    const owner = await ownerOf(req);
+    if (
+      req.method !== "POST" ||
+      ![
+        "/api/v1/voice/session",
+        "/api/v1/voice/evaluate",
+        "/api/v1/voice/conversation/evaluate",
+        "/api/v1/voice/closing",
+      ].includes(path)
+    ) {
+      reply(404, { error: "not_found" });
+      return true;
+    }
+    if (!req.headers["content-type"]?.startsWith("application/json"))
+      throw new HttpError(
+        415,
+        "json_required",
+        "Send a JSON voice-session request.",
+      );
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > 512_000)
+        throw new HttpError(
+          413,
+          "request_too_large",
+          "This voice transcript is too long. Start a new question.",
+        );
+      chunks.push(chunk);
+    }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(Buffer.concat(chunks).toString());
+    } catch {
+      throw new HttpError(
+        400,
+        "invalid_json",
+        "Invalid voice-session request.",
+      );
+    }
+    if (path.endsWith("/session")) {
+      const parsed = voiceSessionSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Choose a supported language and allow Gemini audio processing before starting.",
+        );
+      reply(200, await service.session(owner, parsed.data.context));
+    } else if (path.endsWith("/closing")) {
+      const parsed = voiceClosingSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Provide a readable reply and the practice context.",
+        );
+      reply(200, {
+        result: await service.closing(
+          owner,
+          parsed.data.context,
+          parsed.data.transcript,
+        ),
+      });
+    } else {
+      const parsed = voiceEvaluationSchema.safeParse(raw);
+      if (!parsed.success)
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Provide the question, source, supported language and a readable answer with consent.",
+        );
+      const { context, transcript, turns } = parsed.data;
+      reply(200, {
+        result:
+          path === "/api/v1/voice/conversation/evaluate"
+            ? await service.conversation(owner, context, transcript, turns)
+            : await service.evaluate(owner, context, transcript, turns),
+      });
+    }
+  } catch (error) {
+    console.warn(`[voice] ${describeError(error)}`);
+    const safe = error instanceof HttpError ? error : geminiFailure(error);
+    reply(safe.status, { error: safe.code, message: safe.message });
+  }
+  return true;
+}

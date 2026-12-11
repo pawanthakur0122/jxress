@@ -9,6 +9,7 @@ import { mutate, saveKnowledge, useWorkspace } from "../local/store";
 import { readSource } from "../local/ingest";
 import type { Source } from "../local/types";
 import { useSpeech } from "../voice/speech";
+import { USE_SUPABASE } from "../config";
 
 export function Capture({
   onDone,
@@ -67,7 +68,7 @@ export function Capture({
     const timer = setTimeout(() => {
       void mutate((w) => {
         w.draft = text;
-      }).catch(() => undefined);
+      }).catch((e) => setError(`Draft could not be saved: ${e.message}`));
     }, 500);
     return () => clearTimeout(timer);
   }, [text]);
@@ -302,8 +303,9 @@ export function Capture({
             </button>
           </div>
           <p className="help-text">
-            Your draft stays on this device. Check extracted concepts before
-            saving.
+            {USE_SUPABASE
+              ? "Your draft is saved to your account. Check extracted concepts before confirming."
+              : "Your draft stays on this device. Check extracted concepts before saving."}
           </p>
         </div>
       </details>

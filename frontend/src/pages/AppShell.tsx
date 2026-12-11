@@ -1,5 +1,5 @@
 import { DeviceShell } from "../features/DeviceShell";
-import { USE_LOCAL } from "../config";
+import { USE_LOCAL, USE_WORKSPACE } from "../config";
 import { useEffect, useState } from "react";
 import {
   NavLink,
@@ -14,6 +14,8 @@ import { QuizDrawer } from "../components/QuizDrawer";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ALL, DataProvider, useData } from "../state/data";
 import { useSession } from "../state/session";
+import { WorkspaceProvider } from "../local/store";
+import { workspaceId } from "../local/identity";
 
 export function AppShell() {
   const { session, loading, leaving, signOut } = useSession();
@@ -44,7 +46,12 @@ export function AppShell() {
       />
     );
 
-  if (USE_LOCAL) return <DeviceShell />;
+  if (USE_WORKSPACE)
+    return (
+      <WorkspaceProvider key={workspaceId()}>
+        <DeviceShell />
+      </WorkspaceProvider>
+    );
 
   return (
     <DataProvider>
@@ -113,7 +120,11 @@ function QuizHost() {
 
 /** /app: zero courses -> Upload, otherwise Home. */
 export function AppIndex() {
-  return USE_LOCAL ? <Navigate to="/app/home" replace /> : <CloudAppIndex />;
+  return USE_WORKSPACE ? (
+    <Navigate to="/app/home" replace />
+  ) : (
+    <CloudAppIndex />
+  );
 }
 function CloudAppIndex() {
   const { loadGraph } = useData();

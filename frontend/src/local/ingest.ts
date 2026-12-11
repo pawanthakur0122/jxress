@@ -3,6 +3,7 @@ import { contentTypeOf } from "../api/types";
 import { MAX_UPLOAD_BYTES } from "../contracts";
 import type { Source } from "./types";
 export interface IngestOptions {
+  allowShort?: boolean;
   signal: AbortSignal;
   ocr: boolean;
   progress: (message: string) => void;
@@ -125,7 +126,7 @@ export async function readSource(
       throw new Error(
         "This source exceeds 150,000 extracted characters. Split it into smaller sources.",
       );
-    if (text.trim().length < 12)
+    if (!opts.allowShort && text.trim().length < 12)
       throw new Error(
         "Not enough readable text. Try clearer notes or paste the content.",
       );

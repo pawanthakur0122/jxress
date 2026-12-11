@@ -1,0 +1,661 @@
+/* ReCall adaptations of Synapse by Ojas Patil. Original MIT attribution is in LICENSE. */
+:root {
+  color-scheme: light;
+  --font: "Geist Sans", "Geist", system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --page: #f4f8fa;
+  --surface: #ffffff;
+  --surface-2: #e8eef2;
+  --ink: #0a0a0a;
+  --ink-2: #3d4a52;
+  --muted: #6a767e;
+  --hairline: #d5dee4;
+  --border: rgba(10, 10, 10, 0.14);
+  --accent: #007ba7;
+  --accent-soft: rgba(0, 123, 167, 0.12);
+  --on-accent: #ffffff;
+  --signal: #ff2d95;
+  --signal-soft: rgba(255, 45, 149, 0.14);
+  --ret-0: #a82d28;
+  --ret-50: #d39218;
+  --ret-100: #58b868;
+  --hub-fill: #e4ebf0;
+  --hub-stroke: #8a969e;
+  --hub-text: #0a0a0a;
+  --edge: #c8d2d9;
+  --edge-strong: #87949c;
+  --ok-text: #1f6b35;
+  --ok-bg: rgba(88, 184, 104, 0.12);
+  --bad-text: #a82d28;
+  --bad-bg: rgba(168, 45, 40, 0.1);
+  --shadow:
+    0 1px 2px rgba(10, 10, 10, 0.05), 0 12px 32px rgba(0, 123, 167, 0.1);
+  --dot: rgba(0, 123, 167, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0a0a0a;
+    --surface: #121416;
+    --surface-2: #1a1e22;
+    --ink: #f2f5f7;
+    --ink-2: #a8b4bc;
+    --muted: #7d8a92;
+    --hairline: #252a2e;
+    --border: rgba(242, 245, 247, 0.14);
+    --accent: #1a9fd0;
+    --accent-soft: rgba(0, 123, 167, 0.22);
+    --on-accent: #0a0a0a;
+    --signal: #ff2d95;
+    --signal-soft: rgba(255, 45, 149, 0.18);
+    --ret-0: #ce3f38;
+    --ret-50: #bc8416;
+    --ret-100: #3ea85a;
+    --hub-fill: #1a1e22;
+    --hub-stroke: #4a555c;
+    --hub-text: #f2f5f7;
+    --edge: #2a3136;
+    --edge-strong: #5c6970;
+    --ok-text: #5ec87a;
+    --ok-bg: rgba(62, 168, 90, 0.16);
+    --bad-text: #e07a74;
+    --bad-bg: rgba(206, 63, 56, 0.16);
+    --shadow:
+      0 1px 2px rgba(0, 0, 0, 0.55), 0 16px 40px rgba(0, 123, 167, 0.18);
+    --dot: rgba(0, 123, 167, 0.12);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0a0a0a;
+  --surface: #121416;
+  --surface-2: #1a1e22;
+  --ink: #f2f5f7;
+  --ink-2: #a8b4bc;
+  --muted: #7d8a92;
+  --hairline: #252a2e;
+  --border: rgba(242, 245, 247, 0.14);
+  --accent: #1a9fd0;
+  --accent-soft: rgba(0, 123, 167, 0.22);
+  --on-accent: #0a0a0a;
+  --signal: #ff2d95;
+  --signal-soft: rgba(255, 45, 149, 0.18);
+  --ret-0: #ce3f38;
+  --ret-50: #bc8416;
+  --ret-100: #3ea85a;
+  --hub-fill: #1a1e22;
+  --hub-stroke: #4a555c;
+  --hub-text: #f2f5f7;
+  --edge: #2a3136;
+  --edge-strong: #5c6970;
+  --ok-text: #5ec87a;
+  --ok-bg: rgba(62, 168, 90, 0.16);
+  --bad-text: #e07a74;
+  --bad-bg: rgba(206, 63, 56, 0.16);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 16px 40px rgba(0, 123, 167, 0.18);
+  --dot: rgba(0, 123, 167, 0.12);
+}
+
+:root,
+:root[data-theme="dark"] {
+  --action: var(--accent);
+  --on-action: var(--on-accent);
+}
+.workspace-map-route[hidden] {
+  display: none !important;
+}
+
+/* The upload form follows Synapse's original layout, with the ReCall data adapter. */
+.feature-page.synapse-upload {
+  max-width: 640px;
+  padding: 34px 20px 64px;
+}
+.synapse-upload h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.synapse-upload .lede {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.synapse-upload .upload-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.synapse-upload .field {
+  gap: 7px;
+  font-size: 14px;
+}
+.synapse-upload .field > input {
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+.synapse-upload .optional {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.synapse-upload .field-hint {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.synapse-upload .chips {
+  margin-top: 0;
+  gap: 6px;
+}
+.synapse-upload .chip {
+  border-radius: 20px;
+  font-size: 13px;
+  padding: 5px 12px;
+}
+.synapse-upload .dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 226px;
+  padding: 34px 20px;
+  border: 2px dashed var(--edge-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+}
+.synapse-upload .dropzone:hover,
+.synapse-upload .dropzone.is-dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.synapse-upload .dropzone.is-disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.synapse-upload .folder {
+  color: var(--accent);
+}
+.synapse-upload .dz-main {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 4px 0 0;
+}
+.synapse-upload .dz-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.synapse-upload .btn {
+  border-radius: 8px;
+}
+.synapse-upload .file-list li {
+  padding: 7px 8px 7px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  font-size: 14px;
+}
+.synapse-upload .file-list li > span:not(.file-name) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.synapse-upload .btn-large {
+  justify-self: start;
+  padding: 13px 22px;
+  font-size: 15px;
+}
+.synapse-upload .processing {
+  margin-top: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 44px 24px;
+  background: var(--surface);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.synapse-upload .processing h2 {
+  font-size: 18px;
+  color: var(--ink);
+}
+.synapse-manual-link {
+  margin: 20px 0;
+  font-size: 13px;
+}
+.synapse-import-history {
+  margin-top: 26px;
+}
+.synapse-import-history > div {
+  border-top: 1px solid var(--hairline);
+  padding: 14px 0;
+}
+.synapse-import-history p {
+  font-size: 13px;
+}
+.synapse-credit {
+  margin: 26px 0 0;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.synapse-credit a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+/* Hub-and-spoke map and compact controls adapted from Synapse's Home page. */
+.feature-page.synapse-map {
+  max-width: none;
+  padding: 26px 26px 32px;
+}
+.synapse-map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.synapse-map-heading h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.synapse-map-heading p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.synapse-map .btn {
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 7px;
+}
+.synapse-map-toolbar {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.synapse-map-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 150px;
+  max-width: 290px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.synapse-map-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+.synapse-map-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.synapse-map-search input:focus-visible {
+  outline: none;
+}
+.synapse-map .course-filter {
+  min-width: 0;
+}
+.synapse-map .course-filter select {
+  max-width: 215px;
+  padding: 8px 30px 8px 12px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 13px;
+}
+.synapse-map .segmented {
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.synapse-map .segmented button {
+  padding: 6px 11px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.synapse-map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  background: var(--surface);
+}
+.synapse-map-filters .field {
+  min-width: 160px;
+  font-size: 12px;
+}
+.synapse-map-filters .check-line {
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+.synapse-map .synapse-graph-stage {
+  position: relative;
+  height: clamp(500px, calc(100dvh - 205px), 940px);
+  min-height: 500px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--page);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.synapse-map .graph-wrap {
+  position: absolute;
+  inset: 0;
+}
+.synapse-map .synapse-fit-map {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.synapse-map .synapse-review-next {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  display: block;
+  width: 230px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.synapse-map .synapse-review-next h2 {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: 0;
+  margin: 0 0 7px;
+}
+.synapse-map .synapse-review-next ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.synapse-map .synapse-review-next li {
+  border-top: 1px solid var(--hairline);
+}
+.synapse-map .synapse-review-next li:first-child {
+  border: 0;
+}
+.synapse-map .synapse-review-next .review-row {
+  padding: 8px 0;
+  gap: 9px;
+  width: 100%;
+}
+.synapse-map .synapse-review-next .review-label {
+  font-size: 12px;
+}
+.synapse-map .synapse-review-next .review-meta {
+  font-size: 10px;
+  margin-top: 2px;
+}
+.synapse-map .legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 4;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  max-width: calc(100% - 120px);
+}
+.synapse-map .legend-toggle {
+  font-size: 12px;
+  padding: 9px 12px;
+}
+.synapse-map .legend-body {
+  padding: 0 12px 12px;
+}
+.synapse-map .graph-popup {
+  width: 340px;
+  max-height: calc(100% - 18px);
+  overflow: auto;
+  border-radius: 14px;
+}
+.synapse-map .popup {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  gap: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.synapse-map .popup-title h2 {
+  font-size: 16px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.synapse-map .popup-title p {
+  font-size: 11px;
+}
+.synapse-map .stats {
+  gap: 12px;
+}
+.synapse-map .stats dt {
+  font-size: 10px;
+}
+.synapse-map .stats dd {
+  font-size: 17px;
+}
+.synapse-map .synapse-concept-summary {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.synapse-source-details {
+  font-size: 12px;
+}
+.synapse-source-details summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.synapse-source-details blockquote {
+  margin: 12px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--hairline);
+  max-height: 150px;
+  overflow: auto;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.synapse-source-details .text-button {
+  display: block;
+  margin: 6px 0;
+}
+.synapse-map-list-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 340px);
+  align-items: start;
+  gap: 18px;
+}
+.synapse-map-list-layout:not(:has(aside)) {
+  grid-template-columns: 1fr;
+}
+.synapse-map .concept-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 12px;
+}
+.synapse-map .concept-row > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.synapse-map .concept-row strong,
+.synapse-map .concept-row small {
+  overflow-wrap: anywhere;
+}
+.synapse-map .concept-row > span:not(:first-of-type) {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.synapse-map .concept-row.is-selected {
+  background: var(--accent-soft);
+}
+.synapse-map-empty {
+  padding: 80px 20px;
+  text-align: center;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+}
+.synapse-map-empty h2 {
+  margin-bottom: 20px;
+}
+.synapse-map-caption {
+  margin: 10px 0;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.synapse-accessible {
+  font-size: 12px;
+  margin: 14px 0 0;
+}
+.synapse-accessible summary {
+  cursor: pointer;
+}
+.synapse-accessible .capture-links {
+  padding-top: 12px;
+}
+.synapse-three-popup {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+
+@media (max-width: 1000px) {
+  .synapse-map .synapse-review-next {
+    width: 190px;
+  }
+  .synapse-map .course-filter select {
+    max-width: 180px;
+  }
+}
+@media (max-width: 760px) {
+  .feature-page.synapse-map {
+    padding: 18px 14px 100px;
+  }
+  .synapse-map-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .synapse-map-heading h1 {
+    font-size: 22px;
+  }
+  .synapse-map-heading p {
+    max-width: 235px;
+    font-size: 11px;
+  }
+  .synapse-map-heading > .btn {
+    font-size: 11px;
+    padding: 9px 10px;
+  }
+  .synapse-map-toolbar {
+    gap: 8px;
+  }
+  .synapse-map-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .synapse-map .course-filter {
+    flex: 1;
+  }
+  .synapse-map .course-filter select {
+    width: 100%;
+    max-width: none;
+    font-size: 12px;
+  }
+  .synapse-map .synapse-graph-stage {
+    height: 66dvh;
+    min-height: 440px;
+  }
+  .synapse-map .synapse-review-next {
+    display: none;
+  }
+  .synapse-map-list-layout {
+    grid-template-columns: 1fr;
+  }
+  .synapse-map .concept-row {
+    flex-wrap: wrap;
+    padding: 14px 8px;
+  }
+  .synapse-map .concept-row > span:not(:first-of-type) {
+    font-size: 10px;
+  }
+  .synapse-map .graph-popup {
+    max-height: 62%;
+  }
+  .feature-page.synapse-upload {
+    padding: 26px 18px 120px;
+  }
+  .synapse-upload .dropzone {
+    min-height: 215px;
+    padding: 28px 16px;
+  }
+}
+
+/* Override the workspace's general form controls inside the compact search. */
+.device-shell
+  .synapse-map
+  .synapse-map-search
+  input:not([type="checkbox"]):not([type="radio"]) {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.device-shell .synapse-upload .field > input {
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+@media (max-width: 760px) {
+  .synapse-map .course-filter {
+    flex: 1 1 calc(50% - 9px);
+  }
+  .synapse-map .synapse-graph-stage {
+    height: max(340px, calc(100dvh - 430px));
+    min-height: 340px;
+  }
+  .device-shell:has(.workspace-map-route:not([hidden])) .mobile-capture,
+  .device-shell:has(.synapse-upload) .mobile-capture {
+    display: none;
+  }
+}
+
+/* Slightly deepen the original light-theme text/accent to meet small-text contrast. */
+:root { --muted: #606d76; --accent: #00759e; }

@@ -102,12 +102,13 @@ export function ReferenceMap({
           };
         }}
         onPointerMove={(e) => {
-          if (!drag.current) return;
+          const origin = drag.current;
+          if (!origin) return;
           const ratio = 690 / e.currentTarget.getBoundingClientRect().width;
           setView((v) => ({
             ...v,
-            x: drag.current!.originalX + (e.clientX - drag.current!.x) * ratio,
-            y: drag.current!.originalY + (e.clientY - drag.current!.y) * ratio,
+            x: origin.originalX + (e.clientX - origin.x) * ratio,
+            y: origin.originalY + (e.clientY - origin.y) * ratio,
           }));
         }}
         onPointerUp={() => {

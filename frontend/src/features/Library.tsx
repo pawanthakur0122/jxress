@@ -64,7 +64,7 @@ export function Library() {
                     void mutate((w) => {
                       w.draft = c.text;
                     })
-                      .then(() => location.assign("/app/upload"))
+                      .then(() => location.assign("/app/notes"))
                       .catch((e) => setMessage(e.message))
                   }
                 >

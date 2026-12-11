@@ -29,6 +29,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
+    const unsubscribe = auth.onSessionChange?.((s) => {
+      if (live) {
+        setSession(s);
+        setLeaving(false);
+      }
+    });
     auth
       .getSession()
       .then((s) => live && setSession(s))
@@ -36,6 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .finally(() => live && setLoading(false));
     return () => {
       live = false;
+      unsubscribe?.();
     };
   }, []);
 

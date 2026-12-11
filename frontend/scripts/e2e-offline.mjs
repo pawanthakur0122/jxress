@@ -42,7 +42,7 @@ try {
   await page.goto(base + "/app/progress");
   await page.locator(".progress-history summary").click();
   await page.getByText("typed-recall", { exact: false }).first().waitFor();
-  await page.goto(base + "/app/upload");
+  await page.goto(base + "/app/notes");
   await page
     .getByLabel("New course name", { exact: true })
     .fill("Offline course");

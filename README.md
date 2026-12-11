@@ -24,6 +24,9 @@ npm run dev
 Open **http://127.0.0.1:5173**. Choose **Start building your knowledge map**, then
 **Continue on this device**. Pick a goal and add notes. Nothing calls AWS or an AI service.
 
+On Upload Course, choose **Paste notes or add concepts manually instead** for the
+key-free workflow. **Build my map** is the separate Gemini-powered course import.
+
 For the sample workspace:
 
 ```bash
@@ -39,6 +42,17 @@ provision infrastructure, enable billing or download model weights.
 
 ## What works
 
+**Upload Course** offers Synapse's original Gemini concept processing: concept
+selection, sub-concepts, dependencies, optional skills and cross-course linking.
+See [the upload flow and reader options](docs/COURSE_INGESTION.md). It needs
+`npm run dev:ai` with Gemini configured. Manual note capture remains available
+separately and continues to work without API keys.
+
+The upload interface and force-directed Knowledge Map now reuse Synapse's design
+and renderer while keeping the ReCall name. See [the adaptation and navigation
+fixes](docs/SYNAPSE_ADAPTATION.md). Original author Ojas Patil is credited in
+[LICENSE](LICENSE) and on both pages.
+
 | Workflow | Behavior |
 | --- | --- |
 | Import and confirm | Paste notes, create a concept manually, or import TXT/MD/PDF/PNG/JPG. PDF.js extracts text; optional Tesseract workers read images/scanned pages. Edit titles, descriptions and suggested relationships before saving. |
@@ -49,6 +63,7 @@ provision infrastructure, enable billing or download model weights.
 | Past papers | Text/PDF/image import, TF-IDF/title/acronym matching, year and marks, correctable mappings and potential coverage gaps. Historical counts use confirmed matches only. |
 | Revision plan | Explicit ranking weights, reasons, 3–90 minute time budgets, and priorities that regenerate after reviews. No invented probability of a future exam question. |
 | Active recall | Typed recall, Echo voice recall, teach-back, viva, interview and source-based multiple choice. Hint/reveal use changes memory evidence. Inspect feedback before committing; duplicate review IDs are applied once. |
+| Voice Studio | Gemini Live spoken conversation in English, Hindi, Kannada and Telugu, visible questions, live captions, continuous source-based question/answer conversation, category/topic selection, a final 0–100 assessment only after Stop and saved session reports in Progress. See [Voice Studio setup](docs/VOICE_STUDIO.md). |
 | Voice capture | Consent-based browser recognition, editable transcripts, local draft and capture inbox, source-backed preview, confirmed saves and typed fallback. Raw audio is not retained. |
 | Navigation | Collapsible desktop sidebar, mobile bottom navigation/menu, global capture dialog, Ctrl/Cmd+K command palette and a validated command registry. No always-listening microphone or arbitrary execution. |
 | Progress | Actual committed assessments, time spent, review activity, course evidence, repeated difficulties and predicted-versus-observed diagnostics when enough events exist. Estimates and observations are labeled separately. |
@@ -108,6 +123,12 @@ and authorizing any OS package installation. See [verification](docs/VERIFICATIO
 for executed results and the hardware-dependent manual checklist.
 
 ## Environment
+
+For **Supabase database + Auth and Vercel hosting**, follow
+[the setup guide](docs/SUPABASE_VERCEL.md). Set `VITE_APP_MODE=supabase`,
+`VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in the frontend environment.
+This mode uses the current ReCall workspace without AWS, MongoDB or Tiger Data.
+It requires internet access; local mode remains the default.
 
 **Required for device mode: none.** Optional frontend settings are in
 [`frontend/.env.example`](frontend/.env.example). `VITE_APP_MODE` selects `local` (default),

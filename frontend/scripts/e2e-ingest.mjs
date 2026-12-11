@@ -41,6 +41,9 @@ try {
     .getByRole("link", { name: "Add your first notes", exact: true })
     .click();
   await page
+    .getByRole("link", { name: "Paste notes or add concepts manually instead" })
+    .click();
+  await page
     .getByLabel("New course name", { exact: true })
     .fill("PDF extraction test");
   const files = page.getByLabel("Or import notes", { exact: true });
