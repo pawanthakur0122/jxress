@@ -18,7 +18,11 @@ export interface VoiceTopicContext {
   question: string;
   sourceText: string;
   keyIdeas: string[];
+  /** Exam preparation: exact questions from the learner's uploaded exam papers, asked first. */
+  paperQuestions?: string[];
 }
+/** Most exam-paper questions sent per topic to a Voice Studio conversation. */
+export const VOICE_PAPER_QUESTIONS_MAX = 6;
 export interface VoiceConversationAssessment {
   topics: { conceptId: string; answer: string; assessment: VoiceAssessment }[];
   feedback: string;

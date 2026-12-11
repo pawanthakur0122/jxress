@@ -478,20 +478,11 @@ try {
   assert.equal(row.document.reviews.length, reviewsBeforeVoice + 1);
   assert.equal(row.document.voiceSessions.at(-1).status, "completed");
   assert.equal(row.document.voiceSessions.at(-1).confusionChecked, false);
+  // The saved assessment marks today on the Progress streak, and survives a reload.
   await page.goto(`${base}/app/progress`);
-  await page
-    .locator(".voice-practice-report")
-    .first()
-    .getByText("100%", { exact: true })
-    .first()
-    .waitFor();
+  await page.locator('.streak-day.is-today:not([data-level="0"])').waitFor();
   await page.reload();
-  await page
-    .locator(".voice-practice-report")
-    .first()
-    .getByText("100%", { exact: true })
-    .first()
-    .waitFor();
+  await page.locator('.streak-day.is-today:not([data-level="0"])').waitFor();
   assert.equal(row.document.voiceSessions.at(-1).id, practiceId);
   console.log(
     "PASS: authenticated final conversation assessment, save/conflict/completion retries without regrading or duplicate evidence, saved Supabase Progress report",

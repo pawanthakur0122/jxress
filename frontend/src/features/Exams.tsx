@@ -11,6 +11,7 @@ import { mutate, useWorkspace } from "../local/store";
 import { readSource } from "../local/ingest";
 import { EmptyState, LoadState, percent } from "./common";
 import { PaperCheck } from "./PaperCheck";
+import { SavedQuestions } from "./SavedQuestions";
 const toLocal = (iso: string) => {
   const d = new Date(iso);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -273,7 +274,12 @@ export function Exams() {
           </div>
         </section>
       )}
-      {!exam && <PaperCheck />}
+      {!exam && (
+        <>
+          <PaperCheck />
+          <SavedQuestions data={data} questions={data.questions} />
+        </>
+      )}
       {exam && (
         <>
           <div
@@ -440,6 +446,7 @@ export function Exams() {
             </aside>
           </div>
           <PaperCheck defaultCourseId={exam.courseIds[0]} />
+          <SavedQuestions data={data} questions={data.questions} />
           <details
             className="paper-workspace"
             open={paperOpen}

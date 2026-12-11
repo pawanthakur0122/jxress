@@ -173,6 +173,28 @@ try {
   assert.equal(ws.notifications[0].tone, "red", "most urgent first");
   console.log("PASS: a question paper is read by ReCall AI, missing concepts join their course, statuses follow map colours");
 
+  // 2b. Every question of the paper is saved under Saved exam questions, each ready to practise aloud.
+  const savedPaper = page.locator(".saved-paper").filter({ hasText: paperName });
+  await savedPaper.waitFor();
+  const asked = [
+    `Explain ${strong.label}.`,
+    `Discuss ${weak.label} with an example.`,
+    "Explain how a B+ tree node splits on insert.",
+    "Describe quantum tunnelling.",
+  ];
+  assert.deepEqual((await savedPaper.locator(".saved-question p").allInnerTexts()).sort(), [...asked].sort());
+  const weakQuestion = ws.questions.find((q) => q.text === asked[1]);
+  assert.equal(
+    await savedPaper.getByRole("link", { name: `Practise aloud: ${asked[1]}`, exact: true }).getAttribute("href"),
+    `/app/voice?category=exam&concepts=${weak.id}&question=${weakQuestion.id}`,
+  );
+  assert.ok(
+    (await savedPaper.getByRole("link", { name: "Practise this paper in Voice Studio" }).getAttribute("href")).startsWith(
+      "/app/voice?category=exam&concepts=",
+    ),
+  );
+  console.log("PASS: the paper's exact questions are saved in Exam Prep with Practise aloud links");
+
   // 3. Undo removes what the paper added.
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await page.getByText("Undone.", { exact: false }).waitFor();
@@ -180,6 +202,7 @@ try {
   assert.equal(ws.concepts.filter((c) => c.label === "B+ tree node splits").length, 0);
   assert.equal(ws.questions.filter((q) => q.source === paperName).length, 0);
   assert.equal((ws.notifications ?? []).length, 0);
+  assert.equal(await page.locator(".saved-paper").filter({ hasText: paperName }).count(), 0, "Undo clears the saved questions");
   console.log("PASS: Undo removes the paper's concepts, questions and notifications");
 
   // 4. A scanned PDF (no text layer) is sent whole for ReCall AI to read.
@@ -222,6 +245,25 @@ try {
   await page.locator(".topbar-notify").getByRole("button", { name: "Notifications" }).waitFor();
   assert.equal(await page.locator(".workspace-notify").isVisible(), false);
   console.log("PASS: on mobile the bell moves into the top bar");
+
+  // 7. Practise aloud opens Voice Studio's Exam preparation with that exact question first.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/app/exams");
+  ws = await workspace();
+  const scannedQuestion = ws.questions.find((q) => q.text === `Discuss ${weak.label} with an example.` && q.conceptId);
+  await page.getByRole("link", { name: `Practise aloud: ${scannedQuestion.text}`, exact: true }).click();
+  await page.waitForURL("**/app/voice?category=exam**");
+  assert.ok(await page.locator('input[name="voice-category"][value="exam"]').isChecked(), "Exam preparation is chosen");
+  assert.equal(await page.getByLabel("Uploaded subject", { exact: true }).inputValue(), weak.courseId);
+  const topic = page.locator(".voice-topic-options label").filter({ hasText: weak.label });
+  assert.ok(await topic.locator("input").isChecked(), "the question's concept is selected");
+  await topic.getByText("1 exam paper question", { exact: true }).waitFor();
+  await page.getByText("Gemini will ask the 1 question from your exam papers for these topics first, word for word.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Begin practice", exact: true }).click();
+  const starting = page.getByRole("region", { name: "Starting question" });
+  await starting.getByText("From your exam paper", { exact: true }).waitFor();
+  assert.equal(await starting.locator(".recall-question").innerText(), scannedQuestion.text);
+  console.log("PASS: Practise aloud opens Voice Studio's Exam preparation with the paper's exact question first");
 
   assert.deepEqual(errors, [], "no browser errors");
   await context.close();

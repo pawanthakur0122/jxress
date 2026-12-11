@@ -1,9 +1,98 @@
-import { VoicePracticeReport } from "./VoicePracticeReport";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DAY } from "../../../shared/memory";
 import { useWorkspace } from "../local/store";
+import type { Workspace } from "../local/types";
 import { EmptyState, LoadState, percent } from "./common";
 import { memoryStatus, shortCourse } from "./presentation";
+import { StreakCalendar } from "./StreakCalendar";
+import { dailyCounts, streakSummary } from "../lib/streak";
+
+const WEAK_SHOWN = 3;
+
+/** Each course's weakest concepts, closest to being forgotten, with a test and a revision. */
+function ConceptsToRevise({ data }: { data: Workspace }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const target = data.preferences.target;
+  return (
+    <section className="progress-weak" aria-labelledby="progress-weak-title">
+      <div className="progress-weak-head">
+        <h2 id="progress-weak-title">Concepts to revise</h2>
+        <p>The weakest concepts in each course, closest to being forgotten.</p>
+      </div>
+      {data.courses.map((course) => {
+        const all = data.concepts.filter((c) => c.courseId === course.id),
+          weak = all
+            .filter((c) => c.retention < target)
+            .sort((a, b) => a.retention - b.retention),
+          open = expanded[course.id],
+          shown = open ? weak : weak.slice(0, WEAK_SHOWN);
+        return (
+          <article className="progress-card weak-course" key={course.id}>
+            <header className="weak-course-head">
+              <h3>{course.name}</h3>
+              <span>
+                {weak.length
+                  ? `${weak.length} of ${all.length} below your ${percent(target)} target`
+                  : `${all.length} ${all.length === 1 ? "concept" : "concepts"}`}
+              </span>
+            </header>
+            {!all.length ? (
+              <p className="weak-empty">No concepts in this course yet.</p>
+            ) : !weak.length ? (
+              <p className="weak-empty">
+                Nothing here is close to being forgotten.
+              </p>
+            ) : (
+              <ul className="weak-list">
+                {shown.map((c) => (
+                  <li className="weak-row" key={c.id}>
+                    <span
+                      className="weak-dot"
+                      data-status={memoryStatus(c.retention)}
+                      aria-hidden="true"
+                    />
+                    <span className="weak-name">
+                      <strong>{c.label}</strong>
+                      <small>{percent(c.retention)} estimated retention</small>
+                    </span>
+                    <span className="weak-actions">
+                      <Link
+                        className="btn btn-small"
+                        to={`/app/review?concept=${encodeURIComponent(c.id)}&method=quiz`}
+                        aria-label={`Test the concept: ${c.label}`}
+                      >
+                        Test the concept
+                      </Link>
+                      <Link
+                        className="btn btn-small btn-primary"
+                        to={`/app/review?concept=${encodeURIComponent(c.id)}&method=voice-recall`}
+                        aria-label={`Revise the concept: ${c.label}`}
+                      >
+                        Revise the concept
+                      </Link>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {weak.length > WEAK_SHOWN && (
+              <button
+                className="text-button weak-more"
+                aria-expanded={!!open}
+                onClick={() =>
+                  setExpanded((e) => ({ ...e, [course.id]: !open }))
+                }
+              >
+                {open ? "Show fewer" : `Show ${weak.length - WEAK_SHOWN} more`}
+              </button>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 export function Progress() {
   const { data, error } = useWorkspace();
   if (!data) return <LoadState error={error} />;
@@ -17,21 +106,18 @@ export function Progress() {
       />
     );
   const assessed = data.reviews.filter((r) => r.method !== "self-review"),
-    independent = assessed.filter((r) => r.hints === 0 && !r.revealed),
-    success = independent.filter((r) => r.score >= 0.7).length,
-    seconds = independent.reduce((s, r) => s + r.duration, 0);
-  const weeks = Array.from({ length: 8 }, (_, i) => {
-    const end = Date.now() - (7 - i) * 7 * DAY,
-      start = end - 7 * DAY;
-    return {
-      label: `W${i + 1}`,
-      count: data.concepts.filter(
-        (c) =>
-          Date.parse(c.createdAt) >= start && Date.parse(c.createdAt) < end,
-      ).length,
-    };
-  });
-  const maximum = Math.max(1, ...weeks.map((w) => w.count));
+    independent = assessed.filter((r) => r.hints === 0 && !r.revealed);
+  // Summary tiles: today's streak, concepts revised at least once, and what is due now.
+  const streak = streakSummary(
+      dailyCounts(data.reviews.map((r) => r.at)),
+    ).current,
+    existing = new Set(data.concepts.map((c) => c.id)),
+    revised = new Set(
+      data.reviews.map((r) => r.conceptId).filter((id) => existing.has(id)),
+    ).size,
+    pending = data.concepts.filter(
+      (c) => c.retention < data.preferences.target,
+    ).length;
   const calibration = Array.from({ length: 5 }, (_, i) => {
     const events = independent.filter(
       (r) => r.predicted >= i * 0.2 && r.predicted < (i + 1) * 0.2 + 0.00001,
@@ -53,88 +139,78 @@ export function Progress() {
       <header className="section-heading">
         <div>
           <h1>Progress</h1>
-          <p className="lede">Last 8 weeks</p>
+          <p className="lede">Your streak, recall and what to revise next</p>
         </div>
       </header>
-      <section
-        className="voice-progress-section"
-        aria-label="Voice Studio practice history"
-      >
-        <div className="section-heading">
-          <div>
-            <h2>Voice Studio practice</h2>
-            <p className="help-text">
-              Preparation categories, answer percentages and topics covered.
-              Sessions update as answers are assessed.
-            </p>
-          </div>
-          <Link className="btn" to="/app/voice">
-            Start voice practice
-          </Link>
-        </div>
-        {data.voiceSessions?.length ? (
-          data.voiceSessions
-            .slice()
-            .reverse()
-            .map((session) => (
-              <VoicePracticeReport key={session.id} session={session} />
-            ))
-        ) : (
-          <p className="empty-copy">
-            Your Voice Studio sessions will appear here after you begin
-            practice.
-          </p>
-        )}
-      </section>
-      <div className="progress-metrics">
-        <div>
+      <div className="progress-metrics" aria-label="Summary">
+        <div data-metric="streak">
           <strong>
-            {seconds ? (success / (seconds / 60)).toFixed(2) : "—"}
+            {streak} {streak === 1 ? "day" : "days"}
           </strong>
-          <span>successful recalls per study minute</span>
+          <span>current streak</span>
         </div>
-        <div>
+        <div data-metric="revised">
           <strong>
-            {independent.length ? percent(success / independent.length) : "—"}
+            {revised}
+            <small> / {data.concepts.length}</small>
           </strong>
-          <span>recall success, no hints</span>
+          <span>concepts revised so far</span>
         </div>
-        <div>
-          <strong>
-            {assessed.length
-              ? (
-                  assessed.reduce((s, r) => s + r.duration, 0) /
-                  assessed.length /
-                  60
-                ).toFixed(1) + " min"
-              : "—"}
-          </strong>
-          <span>average review</span>
+        <div data-metric="pending">
+          <strong>{pending}</strong>
+          <span>
+            pending {pending === 1 ? "revision" : "revisions"}
+            {pending > 0 && (
+              <>
+                {" · "}
+                <Link to="/app/review">Start now</Link>
+              </>
+            )}
+          </span>
         </div>
       </div>
+      <StreakCalendar times={data.reviews.map((r) => r.at)} />
       <div className="progress-charts">
-        <section>
-          <h2>Concepts learned per week</h2>
-          <div
-            className="activity-chart"
-            role="img"
-            aria-label={weeks
-              .map((w) => `${w.label}: ${w.count} concepts`)
-              .join("; ")}
-          >
-            {weeks.map((w) => (
-              <div key={w.label} title={`${w.label}: ${w.count} concepts`}>
-                <i
-                  style={{
-                    height: `${Math.max(2, (w.count / maximum) * 120)}px`,
-                  }}
-                />
-                <small>{w.label}</small>
+        <section className="course-retention progress-card">
+          <h2>Estimated retention by course</h2>
+          {data.courses.map((course) => {
+            const nodes = data.concepts.filter((c) => c.courseId === course.id),
+              average = nodes.length
+                ? nodes.reduce((s, c) => s + c.retention, 0) / nodes.length
+                : 0;
+            const color = memoryStatus(average);
+            return (
+              <div className="course-retention-row" key={course.id}>
+                <span>
+                  {shortCourse(course.name) === "Networks"
+                    ? "Computer Networks"
+                    : course.name === "Database Management Systems"
+                      ? "DBMS"
+                      : course.name}
+                </span>
+                <div
+                  className="course-retention-track"
+                  role="img"
+                  aria-label={`${percent(average)} estimated retention`}
+                >
+                  <i
+                    style={{
+                      width: percent(average),
+                      background:
+                        color === "risk"
+                          ? "var(--ret-0)"
+                          : color === "declining" || color === "moderate"
+                            ? "var(--ret-50)"
+                            : "var(--ret-100)",
+                    }}
+                  />
+                </div>
+                <span>{percent(average)}</span>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </section>
-        <section>
+        <section className="progress-card">
           <h2>Predicted vs actual recall</h2>
           {independent.length >= 5 ? (
             <svg
@@ -189,46 +265,8 @@ export function Progress() {
           )}
         </section>
       </div>
-      <section className="course-retention">
-        <h2>Estimated retention by course</h2>
-        {data.courses.map((course) => {
-          const nodes = data.concepts.filter((c) => c.courseId === course.id),
-            average = nodes.length
-              ? nodes.reduce((s, c) => s + c.retention, 0) / nodes.length
-              : 0;
-          const color = memoryStatus(average);
-          return (
-            <div className="course-retention-row" key={course.id}>
-              <span>
-                {shortCourse(course.name) === "Networks"
-                  ? "Computer Networks"
-                  : course.name === "Database Management Systems"
-                    ? "DBMS"
-                    : course.name}
-              </span>
-              <div
-                className="course-retention-track"
-                role="img"
-                aria-label={`${percent(average)} estimated retention`}
-              >
-                <i
-                  style={{
-                    width: percent(average),
-                    background:
-                      color === "risk"
-                        ? "var(--ret-0)"
-                        : color === "declining" || color === "moderate"
-                          ? "var(--ret-50)"
-                          : "var(--ret-100)",
-                  }}
-                />
-              </div>
-              <span>{percent(average)}</span>
-            </div>
-          );
-        })}
-      </section>
-      <details className="progress-history">
+      <ConceptsToRevise data={data} />
+      <details className="progress-history progress-card">
         <summary>Review history and assessment details</summary>
         <p className="help-text">
           Retention is predicted. Scores come from committed assessments,

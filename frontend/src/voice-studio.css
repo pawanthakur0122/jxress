@@ -333,3 +333,22 @@
 .voice-chat-message .field { flex: 1; min-width: 0; }
 .voice-chat-message input { width: 100%; }
 @media(max-width:520px){ .voice-chat-message { flex-wrap: wrap; } }
+
+/* Exam preparation: topics with saved exam-paper questions. */
+.voice-paper-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.voice-paper-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
