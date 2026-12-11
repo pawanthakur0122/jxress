@@ -4357,9 +4357,6 @@ textarea::placeholder {
   line-height: 1.6;
   color: var(--muted);
 }
-.library-page .inbox {
-  margin-bottom: 40px;
-}
 @media (max-width: 980px) {
   .library-page .library-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -5109,4 +5106,50 @@ textarea::placeholder {
   .saved-paper > summary {
     padding: 14px 16px;
   }
+}
+
+/* Library totals reflect the complete workspace, independently of search. */
+.library-overview {
+  margin-bottom: 36px;
+}
+.library-statistics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.library-statistics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 24px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.library-statistics dt {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.library-statistics dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.library-statistics .library-stat-description {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 680px) {
+  .library-statistics { grid-template-columns: 1fr; gap: 10px; }
+  .library-statistics > div { padding: 18px 20px; }
 }
