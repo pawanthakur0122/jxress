@@ -177,6 +177,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
     if (params.has("search")) setQuery(params.get("search") ?? "");
     if (params.has("risk")) setRisk(params.get("risk") === "true");
     if (params.has("concept")) setSelected(params.get("concept"));
+    if (params.has("course")) setCourse(params.get("course") ?? "");
   }, [active, params]);
   const graph = useMemo<GraphResponse>(() => {
     if (!data)
