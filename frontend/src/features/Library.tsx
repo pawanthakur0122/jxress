@@ -8,6 +8,8 @@ import {
 } from "../local/store";
 import { EmptyState, LoadState, percent } from "./common";
 import { appPath } from "../lib/urls";
+import { memoryStatus } from "./presentation";
+import { InterfaceIcon } from "../components/InterfaceIcon";
 export function Library() {
   const { data, error } = useWorkspace(),
     [params] = useSearchParams(),
@@ -17,7 +19,8 @@ export function Library() {
     [description, setDescription] = useState(""),
     [message, setMessage] = useState(""),
     [deleting, setDeleting] = useState(false),
-    [deletingSource, setDeletingSource] = useState(false);
+    [deletingSource, setDeletingSource] = useState(false),
+    [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const current = data?.concepts.find((c) => c.id === selected);
   useEffect(() => {
     setTitle(current?.label ?? "");
@@ -89,7 +92,7 @@ export function Library() {
       <div className="library-layout">
         <section>
           <label className="field library-search">
-            Search concepts
+            <span className="sr-only">Search concepts</span>
             <input
               type="search"
               value={search}
@@ -105,31 +108,68 @@ export function Library() {
                   .toLowerCase()
                   .includes(search.toLowerCase()),
             );
+            const searching = search.trim().length > 0;
+            if (searching && !concepts.length) return null;
+            const open = searching
+              ? true
+              : (expanded[course.id] ?? course.id === current?.courseId);
             return (
-              <section key={course.id} className="library-course">
+              <section
+                key={course.id}
+                className={"library-course" + (open ? " is-open" : "")}
+              >
                 <h2>
-                  {course.name}
-                  <small>{concepts.length} concepts</small>
-                </h2>
-                {concepts.map((c) => (
                   <button
-                    className={
-                      "concept-row" + (selected === c.id ? " is-selected" : "")
+                    type="button"
+                    className="library-course-toggle"
+                    aria-expanded={open}
+                    aria-controls={"library-course-" + course.id}
+                    onClick={() =>
+                      setExpanded((e) => ({ ...e, [course.id]: !open }))
                     }
-                    key={c.id}
-                    onClick={() => setSelected(c.id)}
                   >
-                    <span>
-                      <strong>{c.label}</strong>
-                      <small>
-                        {c.confidence === null
-                          ? "Understanding not assessed"
-                          : percent(c.confidence) + " latest assessment"}
-                      </small>
-                    </span>
-                    <span>{percent(c.retention)} estimated</span>
+                    <span>{course.name}</span>
+                    <small>{concepts.length} concepts</small>
+                    <InterfaceIcon name="chevron" size={16} />
                   </button>
-                ))}
+                </h2>
+                <div
+                  className="library-list"
+                  id={"library-course-" + course.id}
+                  hidden={!open}
+                >
+                  {concepts.map((c) => (
+                    <button
+                      className={
+                        "concept-row" +
+                        (selected === c.id ? " is-selected" : "")
+                      }
+                      key={c.id}
+                      onClick={() => {
+                        setSelected(c.id);
+                        if (matchMedia("(max-width: 980px)").matches)
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector(".library-editor")
+                              ?.scrollIntoView({ block: "start" }),
+                          );
+                      }}
+                    >
+                      <span>
+                        <strong>{c.label}</strong>
+                        <small>
+                          {c.confidence === null
+                            ? "Understanding not assessed"
+                            : percent(c.confidence) + " latest assessment"}
+                        </small>
+                      </span>
+                      <span className="library-retention">
+                        <i data-status={memoryStatus(c.retention)} />
+                        <b>{percent(c.retention)}</b> estimated
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </section>
             );
           })}

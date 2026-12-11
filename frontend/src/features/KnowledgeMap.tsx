@@ -4,6 +4,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,7 +15,8 @@ import { GraphView } from "../components/GraphView";
 import { Legend } from "../components/Legend";
 import { NodeGlyph } from "../components/NodeGlyph";
 import { InterfaceIcon } from "../components/InterfaceIcon";
-import { useWorkspace } from "../local/store";
+import { deleteCourse, useWorkspace } from "../local/store";
+import type { Workspace } from "../local/types";
 import { semestersOf } from "../lib/semester";
 import type { GraphResponse } from "../contracts";
 import { percent, EmptyState, LoadState } from "./common";
@@ -42,6 +44,112 @@ class GraphBoundary extends Component<
   }
 }
 
+/** Confirms removing a course and everything that belongs to it. */
+function RemoveCourseDialog({
+  data,
+  courseId,
+  onClose,
+  onRemoved,
+}: {
+  data: Workspace;
+  courseId: string;
+  onClose: () => void;
+  onRemoved: (name: string) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    [chosen, setChosen] = useState(courseId),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  const course = data.courses.find((c) => c.id === chosen);
+  const concepts = data.concepts.filter((c) => c.courseId === chosen),
+    ids = new Set(concepts.map((c) => c.id)),
+    reviews = data.reviews.filter((r) => ids.has(r.conceptId)).length;
+  return (
+    <dialog
+      ref={ref}
+      className="product-dialog remove-course-dialog"
+      aria-labelledby="remove-course-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current && !busy) onClose();
+      }}
+    >
+      <div className="remove-course-body">
+        <span className="remove-course-icon" aria-hidden="true">
+          <InterfaceIcon name="trash" size={18} />
+        </span>
+        <h2 id="remove-course-title">
+          {course ? `Remove ${course.name}?` : "Remove a course"}
+        </h2>
+        {!courseId && (
+          <label className="field">
+            Course to remove
+            <select
+              value={chosen}
+              disabled={busy}
+              onChange={(e) => setChosen(e.target.value)}
+            >
+              <option value="">Choose a course</option>
+              {data.courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p>
+          {course ? (
+            <>
+              This removes the course from everywhere in ReCall: its{" "}
+              {concepts.length} {concepts.length === 1 ? "concept" : "concepts"}
+              {reviews ? `, ${reviews} reviews` : ""}, uploaded notes, exam
+              prep, voice practice and notifications. This cannot be undone.
+            </>
+          ) : (
+            "Choose the course you want to remove from everywhere in ReCall."
+          )}
+        </p>
+        {error && (
+          <p className="note note-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="remove-course-actions">
+          <button className="btn" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button
+            className="btn btn-danger"
+            disabled={busy || !course}
+            onClick={() => {
+              if (!course) return;
+              setBusy(true);
+              setError("");
+              void deleteCourse(course.id)
+                .then(() => onRemoved(course.name))
+                .catch((e: Error) => {
+                  setError(e.message || "The course could not be removed.");
+                  setBusy(false);
+                });
+            }}
+          >
+            {busy ? "Removing…" : "Remove course"}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 /** Uses Synapse's original hub-and-spoke canvas renderer with the ReCall workspace. */
 export function KnowledgeMap({ active = true }: { active?: boolean }) {
   const { data, error } = useWorkspace();
@@ -55,6 +163,9 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
     params.get("concept"),
   );
   const [filters, setFilters] = useState(false);
+  // null: closed; "": choose in the dialog; otherwise the course to remove.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removedNote, setRemovedNote] = useState("");
   const [mode, setMode] = useState<"2d" | "3d" | "list">("2d");
   const [sizeMode, setSizeMode] = useState<"connections" | "uniform">(
     "connections",
@@ -105,6 +216,10 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
     if (selected && data && !graph.nodes.some((c) => c.id === selected))
       setSelected(null);
   }, [selected, data, graph]);
+  useEffect(() => {
+    if (course && data && !data.courses.some((c) => c.id === course))
+      setCourse("");
+  }, [course, data]);
   if (!data) return <LoadState error={error} />;
   if (!data.concepts.length)
     return (
@@ -250,6 +365,19 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
   );
   return (
     <div className="feature-page synapse-map">
+      {removing !== null && (
+        <RemoveCourseDialog
+          data={data}
+          courseId={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={(name) => {
+            setRemoving(null);
+            setCourse("");
+            setSelected(null);
+            setRemovedNote(`${name} was removed.`);
+          }}
+        />
+      )}
       <header className="synapse-map-heading">
         <div>
           <h1>Knowledge Map</h1>
@@ -292,6 +420,12 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
               ))}
           </select>
         </label>
+        <button
+          className="btn remove-course-btn"
+          onClick={() => setRemoving(course)}
+        >
+          <InterfaceIcon name="trash" size={15} /> Remove course
+        </button>
         {!!semestersOf(data.courses).length && (
           <label className="course-filter">
             <span className="sr-only">Show semester</span>
@@ -335,6 +469,18 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           </button>
         </div>
       </div>
+      {removedNote && (
+        <p className="remove-course-note" role="status">
+          <InterfaceIcon name="check" size={15} /> {removedNote}
+          <button
+            className="icon-btn"
+            aria-label="Dismiss"
+            onClick={() => setRemovedNote("")}
+          >
+            <InterfaceIcon name="close" size={14} />
+          </button>
+        </p>
+      )}
       {filters && (
         <section className="synapse-map-filters" aria-label="Map filters">
           <label className="field">
