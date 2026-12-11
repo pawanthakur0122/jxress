@@ -74,6 +74,70 @@ const MATERIAL: Record<string, [string, string][]> = {
     ],
   ],
 };
+/** Small deterministic PRNG so the sample streak looks the same on every reset. */
+function mulberry32(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Mock study history for the sample workspace's streak calendar: about a year
+ * of self-reviews with a live 16-day streak ending yesterday (so reviewing
+ * today extends it) and a 33-day best streak a few months back.
+ * Self-reviews stay out of the calibration and recall-success figures.
+ */
+function mockStreakHistory(
+  userId: string,
+  conceptIds: string[],
+  now: number,
+): Workspace["reviews"] {
+  const random = mulberry32(20261212),
+    today = new Date(now),
+    reviews: Workspace["reviews"] = [];
+  for (let back = 364; back >= 1; back--) {
+    const day = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - back,
+      ),
+      weekend = day.getDay() === 0 || day.getDay() === 6,
+      currentRun = back <= 16,
+      bestRun = back >= 120 && back <= 152,
+      gap = back === 17 || back === 119 || back === 153,
+      active =
+        !gap &&
+        (currentRun || bestRun || random() < (weekend ? 0.3 : 0.55));
+    if (!active) continue;
+    const roll = random(),
+      count = roll < 0.35 ? 1 : roll < 0.65 ? 2 : roll < 0.85 ? 4 : 7;
+    for (let n = 0; n < count; n++) {
+      const at = new Date(day);
+      at.setHours(8 + Math.floor(random() * 13), Math.floor(random() * 60));
+      reviews.push({
+        id: `sample-streak-${back}-${n}`,
+        userId,
+        conceptId: conceptIds[Math.floor(random() * conceptIds.length)],
+        method: "self-review",
+        at: at.toISOString(),
+        score: 0.55 + Math.round(random() * 40) / 100,
+        hints: 0,
+        revealed: false,
+        previousStability: 2,
+        updatedStability: 2,
+        predicted: 0.5,
+        evaluation: "self-assessed",
+        evidenceConfidence: 0.5,
+        duration: 60,
+        answer: "Sample history: learner self-review.",
+      });
+    }
+  }
+  return reviews;
+}
 export function emptyWorkspace(id: string, demo = false): Workspace {
   return {
     version: 1,
@@ -178,6 +242,14 @@ export function seedWorkspace(id: string): Workspace {
     relationType: "cross-course",
     isCrossCourse: true,
   });
+  // Older mock history goes first so each concept's latest review stays the seeded one.
+  ws.reviews.unshift(
+    ...mockStreakHistory(
+      id,
+      ws.concepts.map((c) => c.id),
+      now,
+    ),
+  );
   ws.exams.push({
     id: "sample-exam",
     title: "Database systems internal",
