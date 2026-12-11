@@ -682,39 +682,49 @@ export function Review({
       }
     >
       <div className="recall-session-top">
-        <div>
-          <select
+        <span className="review-session-count">
+          {index + 1} of {ids.length}
+          {voice && ` · Question ${asked.length + 1} of ${questionCount}`}
+        </span>
+        <div className="review-session-controls">
+          <div
+            className="review-methods"
+            role="group"
             aria-label="Review method"
-            value={method}
-            disabled={
-              busy || !!result || recording || transcribing || !!asked.length
-            }
-            onChange={(e) => {
-              speech.stop();
-              stt.cancel();
-              setMethod(e.target.value as ActiveMethod);
-              setQuizIndex(null);
-            }}
           >
             {METHODS.map((m) => (
-              <option key={m} value={m}>
+              <button
+                type="button"
+                key={m}
+                aria-pressed={method === m}
+                disabled={
+                  busy ||
+                  !!result ||
+                  recording ||
+                  transcribing ||
+                  !!asked.length
+                }
+                onClick={() => {
+                  if (method === m) return;
+                  speech.stop();
+                  stt.cancel();
+                  setMethod(m);
+                  setQuizIndex(null);
+                  setAnswer("");
+                }}
+              >
                 {methodNames[m]}
-              </option>
+              </button>
             ))}
-          </select>
-          <span>
-            {" "}
-            · {index + 1} of {ids.length}
-            {voice && ` · Question ${asked.length + 1} of ${questionCount}`}
-          </span>
+          </div>
+          <button
+            className="text-button"
+            onClick={finish}
+            aria-label="End session"
+          >
+            End
+          </button>
         </div>
-        <button
-          className="text-button"
-          onClick={finish}
-          aria-label="End session"
-        >
-          End
-        </button>
       </div>
       <progress max={ids.length} value={index} aria-label="Session progress" />
       {fromAsk && askStudy.current[concept.id] && (

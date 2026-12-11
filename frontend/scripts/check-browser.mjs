@@ -63,6 +63,7 @@ try {
               "e2e-ask.mjs",
               "e2e-paper.mjs",
               "e2e-course-remove.mjs",
+              "e2e-study-controls.mjs",
               "e2e-progress.mjs",
               "e2e-ingest.mjs",
               "e2e-accessibility.mjs",

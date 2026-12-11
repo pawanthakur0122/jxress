@@ -5,8 +5,6 @@
 A personal knowledge retention and exam preparation workspace. Import material you have
 already studied, confirm the concepts, see what may fade, and practise retrieving it.
 
-Licensed under the [MIT license](LICENSE). Earlier exam-prep prototypes remain available
-in legacy demo mode.
 
 ## Start without accounts, keys or billing
 
@@ -40,13 +38,13 @@ provision infrastructure, enable billing or download model weights.
 
 ## What works
 
-**Upload Course** offers Gemini concept processing: concept
+**Upload Course** offers original Gemini concept processing: concept
 selection, sub-concepts, dependencies, optional skills and cross-course linking.
 See [the upload flow and reader options](docs/COURSE_INGESTION.md). It needs
 `npm run dev:ai` with Gemini configured. Manual note capture remains available
 separately and continues to work without API keys.
 
-See [the map loading and navigation fixes](docs/SYNAPSE_ADAPTATION.md).
+
 
 | Workflow | Behavior |
 | --- | --- |

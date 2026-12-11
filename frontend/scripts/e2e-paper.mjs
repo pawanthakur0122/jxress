@@ -262,7 +262,7 @@ try {
   await page.getByRole("button", { name: "Begin practice", exact: true }).click();
   const starting = page.getByRole("region", { name: "Starting question" });
   await starting.getByText("From your exam paper", { exact: true }).waitFor();
-  assert.equal(await starting.locator(".recall-question").innerText(), scannedQuestion.text);
+  assert.equal(await starting.getByRole("heading", { level: 2 }).innerText(), scannedQuestion.text);
   console.log("PASS: Practise aloud opens Voice Studio's Exam preparation with the paper's exact question first");
 
   assert.deepEqual(errors, [], "no browser errors");

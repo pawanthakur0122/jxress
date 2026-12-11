@@ -97,9 +97,6 @@ export function Exams() {
         0,
       ) / forecast.length
     : 0;
-  const questions = data.questions.filter(
-    (q) => concepts.some((c) => c.id === q.conceptId) || !q.conceptId,
-  );
   const startNew = () => {
     setTitle("");
     setCourses([]);
@@ -134,8 +131,6 @@ export function Exams() {
       setMessage((e as Error).message);
     }
   };
-  const gaps = questions.filter((q) => !q.conceptId);
-  const papers = [...new Set(questions.map((q) => q.source))];
   const meanAt = (d: number, revised: boolean) =>
     concepts.length
       ? concepts.reduce(
@@ -353,10 +348,7 @@ export function Exams() {
                 <Link
                   className="exam-plan-item"
                   key={item.concept.id}
-                  to={
-                    "/app/review?concept=" +
-                    item.concept.id
-                  }
+                  to={"/app/review?concept=" + item.concept.id}
                 >
                   <span className="plan-number">{i + 1}</span>
                   <div className="plan-item-copy">
@@ -408,42 +400,6 @@ export function Exams() {
                 </p>
               </details>
             </section>
-            <aside className="exam-side">
-              <section>
-                <h2>{gaps.length} questions not in your map</h2>
-                {gaps.slice(0, 2).map((q) => (
-                  <p key={q.id}>{q.text}</p>
-                ))}
-                {gaps.length === 0 && (
-                  <p>Your saved questions have concept mappings.</p>
-                )}
-              </section>
-              <section>
-                <h2 className="past-papers-heading">PAST PAPERS</h2>
-                <p>
-                  {papers.length} papers ·{" "}
-                  {[...new Set(questions.map((q) => q.year))].sort().join(", ")}
-                </p>
-                <p>
-                  Frequent:{" "}
-                  {concepts
-                    .filter((c) => hits[c.id] >= 2)
-                    .map((c) => c.label)
-                    .slice(0, 3)
-                    .join(", ") || "More confirmed paper evidence needed"}
-                </p>
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    document
-                      .querySelector(".paper-check")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
-                >
-                  Check a question paper
-                </button>
-              </section>
-            </aside>
           </div>
           <PaperCheck defaultCourseId={exam.courseIds[0]} />
           <SavedQuestions data={data} questions={data.questions} />

@@ -1,8 +1,4 @@
-# Synapse Architecture
 
-Synapse is a per-course knowledge map. It shows what you learned, how well you still
-remember it (retention), how well you understood it (confidence), and when you are
-predicted to forget it.
 
 Built solo for SunHacks 2026 (deadline Nov 15, 2026, 11:00 MST). Design rule: working
 and demoable beats complete. Exact schemas, formulas, routes and module signatures
@@ -245,8 +241,3 @@ ARCHITECTURE.md, CONTRACTS.md                                         Lead (froz
 Never cut: the graph, retention coloring, the tutoring popup, generated-quiz confidence.
 
 ## ReCall local-first extension
-
-This document above preserves the inherited Synapse cloud architecture. The new default
-ReCall device mode, shared memory engine, source confirmation, voice, 3D graph, offline
-shell and zero-cost provider policies are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Cloud integrations are optional and are not provisioned during local setup.

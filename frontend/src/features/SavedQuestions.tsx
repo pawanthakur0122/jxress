@@ -1,4 +1,7 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import { mutate } from "../local/store";
+import { InterfaceIcon } from "../components/InterfaceIcon";
 import type { PaperMatch } from "../../../shared/intelligence";
 import type { Workspace } from "../local/types";
 
@@ -21,6 +24,28 @@ export function SavedQuestions({
   data: Workspace;
   questions: PaperMatch[];
 }) {
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  async function removePaper(paper: string) {
+    setDeleting(paper);
+    setMessage("");
+    try {
+      await mutate((workspace) => {
+        workspace.questions = workspace.questions.filter(
+          (q) => q.source !== paper,
+        );
+      });
+      setMessage(`“${paper}” and all its questions were deleted.`);
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not delete this paper. Try again.",
+      );
+    } finally {
+      setDeleting(null);
+    }
+  }
   // Newest paper first; it starts open.
   const papers = [...new Set(questions.map((q) => q.source).reverse())];
   const concept = (id: string | null) =>
@@ -40,6 +65,7 @@ export function SavedQuestions({
           </p>
         </div>
       </header>
+      {message && <p role="status">{message}</p>}
       {papers.map((paper, index) => {
         const items = questions.filter((q) => q.source === paper),
           years = [...new Set(items.map((q) => q.year))].sort(),
@@ -72,6 +98,18 @@ export function SavedQuestions({
                 {items.length === 1 ? "question" : "questions"}
               </span>
             </summary>
+            <div className="saved-paper-controls">
+              <button
+                type="button"
+                className="btn btn-small saved-paper-delete"
+                aria-label={`Delete paper: ${paper}`}
+                disabled={deleting !== null}
+                onClick={() => void removePaper(paper)}
+              >
+                <InterfaceIcon name="trash" size={15} />
+                {deleting === paper ? "Deleting…" : "Delete paper"}
+              </button>
+            </div>
             <ol className="saved-question-list">
               {items.map((q) => {
                 const c = concept(q.conceptId);
@@ -99,23 +137,23 @@ export function SavedQuestions({
                 );
               })}
             </ol>
-            {topics.length > 0 && (
-              <div className="saved-paper-foot">
+            <div className="saved-paper-foot">
+              {topics.length > 0 && (
                 <Link
                   className="btn btn-primary btn-small"
                   to={practiseLink(topics)}
                 >
                   Practise this paper in Voice Studio
                 </Link>
-                {linked.length < items.length && (
-                  <small>
-                    {items.length - linked.length} not linked to a concept, so
-                    Voice Studio cannot ask{" "}
-                    {items.length - linked.length === 1 ? "it" : "them"} yet.
-                  </small>
-                )}
-              </div>
-            )}
+              )}
+              {linked.length < items.length && (
+                <small>
+                  {items.length - linked.length} not linked to a concept, so
+                  Voice Studio cannot ask{" "}
+                  {items.length - linked.length === 1 ? "it" : "them"} yet.
+                </small>
+              )}
+            </div>
           </details>
         );
       })}

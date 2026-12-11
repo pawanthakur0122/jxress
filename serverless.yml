@@ -1,8 +1,9 @@
 service: synapse
 frameworkVersion: "4"
 
-# Deploy with:  node scripts/deploy.mjs   (loads the repo-root .env; never commit secrets)
-# Optional env: SITE_CERT_ARN (ACM cert in us-east-1) attaches synapse-op.us to CloudFront.
+#
+
+
 
 provider:
   name: aws

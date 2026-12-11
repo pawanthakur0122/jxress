@@ -19,4 +19,3 @@ Opening notes does not prove recall. Approximate phrase scoring is labeled as su
 with manual correction; no intelligence scores, scientific validation, testimonials,
 customer counts, partnerships or examination guarantees are fabricated.
 
-The implementation and limits are described in docs/ARCHITECTURE.md and docs/VERIFICATION.md.

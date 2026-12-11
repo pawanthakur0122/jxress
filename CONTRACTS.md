@@ -1,7 +1,3 @@
-# Synapse Contracts
-
-Frozen once Phase 2 starts. Every agent builds against this file. If code and this
-file disagree, this file wins.
 
 ## 0. Conventions
 
@@ -403,10 +399,7 @@ after a 3-second timeout, so a Supermemory outage never blocks a Gemini call.
 
 ## 5. Configuration names
 
-| Where | Variables |
-|---|---|
-| Lambda env | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-flash-latest`), `SUPERMEMORY_API_KEY`, `MONGODB_URI`, `MONGODB_DB` (default `synapse`), `TIGERDATA_URL`, `UPLOADS_BUCKET`, `INGEST_FUNCTION_NAME`, `ALERTS_TOPIC_ARN` |
-| Frontend env | `VITE_API_BASE_URL`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_USE_FIXTURES` (`true` during Phase 2) |
+
 
 `AWS_REGION` is set by Lambda itself and must not be declared in `serverless.yml`.
 

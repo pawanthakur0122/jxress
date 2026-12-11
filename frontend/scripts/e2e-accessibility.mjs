@@ -97,7 +97,7 @@ try {
   await page.keyboard.press("Escape");
   await page
     .locator(".sidebar-theme")
-    .getByRole("button", { name: "Switch to dark mode" })
+    .getByRole("switch", { name: "Dark mode" })
     .click();
   await page.setViewportSize({ width: 390, height: 844 });
   result = await new AxeBuilder({ page })
