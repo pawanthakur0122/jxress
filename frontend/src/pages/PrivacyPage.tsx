@@ -43,11 +43,11 @@ export function PrivacyPage() {
           uploads.
         </p>
         <p>
-          Voice Studio sends your selected topics’ notes to Gemini and streams
+          Revi sends your selected topics’ notes to Gemini and streams
           microphone audio directly to Google after you give consent. It uses a
           short-lived session token; your server API key stays private. After you click Stop conversation, evaluation
           sends your transcript and conversation context to Gemini. ReCall keeps
-          no audio recording. When you stop, Voice Studio stores assessed answers, scores, preparation
+          no audio recording. When you stop, Revi stores assessed answers, scores, preparation
           categories and topics covered in your workspace so that Progress can
           show the session. Gemini’s explanations are distinguished from your
           own answers; asking a question is not counted as demonstrating
@@ -88,11 +88,11 @@ export function PrivacyPage() {
           evaluation.
         </p>
         <p>
-          Voice Studio sends your selected topics’ notes to Gemini and streams
+          Revi sends your selected topics’ notes to Gemini and streams
           microphone audio directly to Google after you give consent. It uses a
           short-lived session token; your server API key stays private. After you click Stop conversation, evaluation
           sends your transcript and conversation context to Gemini. ReCall keeps
-          no audio recording. When you stop, Voice Studio stores assessed answers, scores, preparation
+          no audio recording. When you stop, Revi stores assessed answers, scores, preparation
           categories and topics covered in your workspace so that Progress can
           show the session. Gemini’s explanations are distinguished from your
           own answers; asking a question is not counted as demonstrating

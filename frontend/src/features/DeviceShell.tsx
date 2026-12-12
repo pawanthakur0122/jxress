@@ -35,7 +35,7 @@ const DESTINATIONS: [string, string, IconName][] = [
   ["exams", "Exam Prep", "exams"],
   ["review", "Review", "review"],
   ["ask", "Ask AI", "ask"],
-  ["voice", "Voice Studio", "mic"],
+  ["voice", "Revi", "mic"],
   ["library", "Library", "library"],
   ["progress", "Progress", "progress"],
   ["settings", "Settings", "settings"],

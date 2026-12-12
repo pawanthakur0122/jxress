@@ -25,7 +25,7 @@ export class VoiceRequestError extends Error {}
 async function request(path: string, body: unknown, signal: AbortSignal) {
   const token = await auth.getIdToken();
   if (USE_SUPABASE && !token)
-    throw new VoiceRequestError("Sign in again before using Voice Studio.");
+    throw new VoiceRequestError("Sign in again before using Revi.");
   let response: Response;
   try {
     response = await fetch(aiUrl(`/api/v1/voice/${path}`), {
@@ -50,13 +50,13 @@ async function request(path: string, body: unknown, signal: AbortSignal) {
     data = await response.json();
   } catch {
     throw new VoiceRequestError(
-      "Restart npm run dev:ai to load the Voice Studio endpoints, then retry.",
+      "Restart npm run dev:ai to load the Revi endpoints, then retry.",
     );
   }
   if (!response.ok)
     throw new VoiceRequestError(
       data.message ??
-        "Voice Studio could not complete the request. Restart the AI server and retry.",
+        "Revi could not complete the request. Restart the AI server and retry.",
     );
   return data;
 }

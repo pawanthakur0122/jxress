@@ -189,7 +189,7 @@ try {
     `/app/voice?category=exam&concepts=${weak.id}&question=${weakQuestion.id}`,
   );
   assert.ok(
-    (await savedPaper.getByRole("link", { name: "Practise this paper in Voice Studio" }).getAttribute("href")).startsWith(
+    (await savedPaper.getByRole("link", { name: "Practise this paper in Revi" }).getAttribute("href")).startsWith(
       "/app/voice?category=exam&concepts=",
     ),
   );
@@ -246,7 +246,7 @@ try {
   assert.equal(await page.locator(".workspace-notify").isVisible(), false);
   console.log("PASS: on mobile the bell moves into the top bar");
 
-  // 7. Practise aloud opens Voice Studio's Exam preparation with that exact question first.
+  // 7. Practise aloud opens Revi's Exam preparation with that exact question first.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(base + "/app/exams");
   ws = await workspace();
@@ -263,7 +263,7 @@ try {
   const starting = page.getByRole("region", { name: "Starting question" });
   await starting.getByText("From your exam paper", { exact: true }).waitFor();
   assert.equal(await starting.getByRole("heading", { level: 2 }).innerText(), scannedQuestion.text);
-  console.log("PASS: Practise aloud opens Voice Studio's Exam preparation with the paper's exact question first");
+  console.log("PASS: Practise aloud opens Revi's Exam preparation with the paper's exact question first");
 
   assert.deepEqual(errors, [], "no browser errors");
   await context.close();

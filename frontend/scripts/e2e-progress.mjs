@@ -41,10 +41,10 @@ try {
   await page.getByRole("region", { name: "Review streak" }).waitFor();
   const ws = await workspace();
 
-  // The weekly chart and the Voice Studio history are gone.
+  // The weekly chart and the Revi history are gone.
   const text = await page.locator("main").innerText();
   assert.ok(!text.includes("Concepts learned per week"));
-  assert.ok(!text.includes("Voice Studio practice"));
+  assert.ok(!text.includes("Revi practice"));
   assert.equal(await page.locator(".voice-practice-report").count(), 0);
 
   // Streak: one square per day of the past year, green where reviews happened.

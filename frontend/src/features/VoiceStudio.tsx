@@ -305,7 +305,7 @@ export function VoiceStudio() {
     return (
       <div className="feature-page voice-studio">
         <header>
-          <p className="recall-section-index">VOICE STUDIO</p>
+          <p className="recall-section-index">REVI</p>
           <h1>What are you preparing for?</h1>
           <p className="lede">
             Choose your uploaded topics, then talk naturally with Gemini. Your
@@ -437,7 +437,7 @@ export function VoiceStudio() {
   if (phase === "results" && practice)
     return (
       <div className="feature-page voice-studio voice-complete">
-        <p className="recall-section-index">VOICE STUDIO</p>
+        <p className="recall-section-index">REVI</p>
         <h1>Your conversation results</h1>
         <VoicePracticeReport session={practice} />
         <p className="help-text">
@@ -475,7 +475,7 @@ export function VoiceStudio() {
   return (
     <div className="feature-page voice-studio voice-session">
       <header className="voice-session-header">
-        <p className="recall-section-index">VOICE STUDIO</p>
+        <p className="recall-section-index">REVI</p>
         <h1>{practice.courseName}</h1>
         <p className="voice-session-context">
           {VOICE_CATEGORIES.find((c) => c.id === practice.category)?.label}

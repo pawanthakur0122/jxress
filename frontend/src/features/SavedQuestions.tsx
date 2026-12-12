@@ -5,7 +5,7 @@ import { InterfaceIcon } from "../components/InterfaceIcon";
 import type { PaperMatch } from "../../../shared/intelligence";
 import type { Workspace } from "../local/types";
 
-/** Voice Studio link that practises these concepts with their exam-paper questions. */
+/** Revi link that practises these concepts with their exam-paper questions. */
 function practiseLink(conceptIds: string[], questionId?: string) {
   return (
     `/app/voice?category=exam&concepts=${conceptIds.map(encodeURIComponent).join(",")}` +
@@ -15,7 +15,7 @@ function practiseLink(conceptIds: string[], questionId?: string) {
 
 /**
  * Every question saved from the learner's exam papers, grouped by paper.
- * Voice Studio's Exam preparation asks these exact questions first.
+ * Revi's Exam preparation asks these exact questions first.
  */
 export function SavedQuestions({
   data,
@@ -60,8 +60,8 @@ export function SavedQuestions({
           <h2 id="saved-questions-title">Saved exam questions</h2>
           <p>
             {questions.length
-              ? `${questions.length} ${questions.length === 1 ? "question" : "questions"} from ${papers.length} ${papers.length === 1 ? "paper" : "papers"}. Voice Studio asks these exact questions first when you choose Exam preparation.`
-              : "Questions from the papers you check are saved here, so Voice Studio can ask you the exact questions."}
+              ? `${questions.length} ${questions.length === 1 ? "question" : "questions"} from ${papers.length} ${papers.length === 1 ? "paper" : "papers"}. Revi asks these exact questions first when you choose Exam preparation.`
+              : "Questions from the papers you check are saved here, so Revi can ask you the exact questions."}
           </p>
         </div>
       </header>
@@ -70,7 +70,7 @@ export function SavedQuestions({
         const items = questions.filter((q) => q.source === paper),
           years = [...new Set(items.map((q) => q.year))].sort(),
           linked = items.filter((q) => concept(q.conceptId));
-        // Practise the paper's subject with the most linked questions (Voice Studio takes one subject, up to five topics).
+        // Practise the paper's subject with the most linked questions (Revi takes one subject, up to five topics).
         const byCourse = new Map<string, Map<string, number>>();
         for (const q of linked) {
           const c = concept(q.conceptId)!;
@@ -143,13 +143,13 @@ export function SavedQuestions({
                   className="btn btn-primary btn-small"
                   to={practiseLink(topics)}
                 >
-                  Practise this paper in Voice Studio
+                  Practise this paper in Revi
                 </Link>
               )}
               {linked.length < items.length && (
                 <small>
                   {items.length - linked.length} not linked to a concept, so
-                  Voice Studio cannot ask{" "}
+                  Revi cannot ask{" "}
                   {items.length - linked.length === 1 ? "it" : "them"} yet.
                 </small>
               )}
