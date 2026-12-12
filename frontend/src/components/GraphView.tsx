@@ -357,7 +357,7 @@ export function GraphView({
         ?.offsetHeight ?? 0;
     const side = W < 640 ? 46 : 76; // room for labels that are wider than their node
     const reviewCard = el.parentElement?.querySelector(
-      ".synapse-review-next",
+      ".recall-review-next",
     ) as HTMLElement | null;
     const reservedLeft = reviewCard?.offsetWidth
       ? reviewCard.offsetWidth + 28
@@ -744,10 +744,10 @@ export function GraphView({
 
   // Dev-only hook so automated checks (scripts/screenshots.mjs) can find a node on the canvas.
   useEffect(() => {
-    // Also available in a production build when a test sets localStorage "synapse.e2e" = "1".
+    // Also available in a production build when a test sets localStorage "recall.e2e" = "1".
     let e2e = false;
     try {
-      e2e = localStorage.getItem("synapse.e2e") === "1";
+      e2e = localStorage.getItem("recall.e2e") === "1";
     } catch {
       /* storage blocked */
     }
@@ -772,10 +772,10 @@ export function GraphView({
       settled: () => !needsFit.current,
     };
     const debugWindow = window as unknown as Record<string, unknown>;
-    debugWindow.__synapseGraph = hook;
+    debugWindow.__recallGraph = hook;
     return () => {
-      if (debugWindow.__synapseGraph === hook)
-        delete debugWindow.__synapseGraph;
+      if (debugWindow.__recallGraph === hook)
+        delete debugWindow.__recallGraph;
     };
   }, []);
 
@@ -912,7 +912,7 @@ export function GraphView({
       )}
       <button
         type="button"
-        className="synapse-fit-map btn btn-small"
+        className="recall-fit-map btn btn-small"
         onClick={() => {
           needsFit.current = false;
           fit(350);

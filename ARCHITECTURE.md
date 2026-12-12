@@ -1,4 +1,4 @@
-
+i want 
 
 Built solo for SunHacks 2026 (deadline Nov 15, 2026, 11:00 MST). Design rule: working
 and demoable beats complete. Exact schemas, formulas, routes and module signatures

@@ -9,7 +9,7 @@ import type { LearningEvent } from "../../lambda/lib/contracts";
 
 const KEY = "sm_test_key";
 const USER = "3f2a9c1e-1111-4222-8333-abcdefabcdef";
-const NS = `synapse-${USER}`;
+const NS = `recall-${USER}`;
 const BASE = "https://api.supermemory.ai";
 
 const quizEvent: LearningEvent = {
@@ -220,7 +220,7 @@ describe("logLearningEvent", () => {
     expect(body.content).toContain("53%");
     expect(body.content).toContain("Why must the heuristic be admissible?");
     expect(body.metadata).toMatchObject({
-      source: "synapse",
+      source: "recall",
       type: "generated-quiz",
       courseName: "CSE 471",
       conceptLabel: "A* Search",

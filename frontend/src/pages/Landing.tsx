@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { DemoButton } from "../components/DemoButton";
+import { ProjectCredit } from "../components/ProjectCredit";
 const STEPS = [
   {
     title: "Map",
@@ -62,6 +63,8 @@ export function Landing() {
         </section>
       </main>
       <footer className="reference-public-footer">
+        <ProjectCredit />
+        <span aria-hidden="true"> · </span>
         Retention figures are estimates, not guarantees.{" "}
         <Link to="/privacy">Privacy</Link>
       </footer>

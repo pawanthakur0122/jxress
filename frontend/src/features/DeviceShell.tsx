@@ -16,6 +16,7 @@ import {
 } from "react-router-dom";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { ProjectCredit } from "../components/ProjectCredit";
 import { InterfaceIcon, type IconName } from "../components/InterfaceIcon";
 import { useSession } from "../state/session";
 import { useWorkspace } from "../local/store";
@@ -372,6 +373,9 @@ export function DeviceShell() {
             </div>
           )}
           {!mapActive && <Outlet />}
+          <footer className="project-credit-footer">
+            <ProjectCredit />
+          </footer>
         </main>
       </div>
       <button

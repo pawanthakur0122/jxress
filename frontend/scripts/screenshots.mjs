@@ -31,7 +31,7 @@ async function login(page, fixture) {
   await page.fill('input[type="password"]', "password123");
   await page.click('button[type="submit"]');
 }
-const nodeAt = (page, id) => page.evaluate((i) => window.__synapseGraph?.coords(i), id);
+const nodeAt = (page, id) => page.evaluate((i) => window.__recallGraph?.coords(i), id);
 
 async function main(browser) {
   const page = await newPage(browser);

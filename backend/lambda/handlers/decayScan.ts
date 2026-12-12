@@ -22,7 +22,7 @@ function lines(items: AlertItem[]): string[] {
 /** The message never contains user ids: the topic is an operator channel, not per-user. */
 export function buildAlertMessage(newlyAnomalous: AlertItem[], newlyAtRisk: AlertItem[]): string {
   const learners = new Set([...newlyAnomalous, ...newlyAtRisk].map((item) => item.userId)).size;
-  const parts = [`Synapse decay scan: ${learners} learner${learners === 1 ? "" : "s"} with new alerts.`];
+  const parts = [`ReCall decay scan: ${learners} learner${learners === 1 ? "" : "s"} with new alerts.`];
   if (newlyAnomalous.length > 0) {
     parts.push("", `Forgetting faster than predicted (${newlyAnomalous.length}):`, ...lines(newlyAnomalous));
   }
@@ -54,7 +54,7 @@ export const scan = async (): Promise<{
       await sns.send(
         new PublishCommand({
           TopicArn: topicArn,
-          Subject: "Synapse: concepts need review",
+          Subject: "ReCall: concepts need review",
           Message: buildAlertMessage(result.newlyAnomalous, result.newlyAtRisk),
         }),
       );

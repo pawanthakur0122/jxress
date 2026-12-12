@@ -23,9 +23,10 @@ import {
 
 export class VoiceRequestError extends Error {}
 async function request(path: string, body: unknown, signal: AbortSignal) {
+  const feature = path === "paper" ? "Question paper analysis" : "Revi";
   const token = await auth.getIdToken();
   if (USE_SUPABASE && !token)
-    throw new VoiceRequestError("Sign in again before using Revi.");
+    throw new VoiceRequestError(`Sign in again before using ${feature}.`);
   let response: Response;
   try {
     response = await fetch(aiUrl(`/api/v1/voice/${path}`), {
@@ -42,21 +43,37 @@ async function request(path: string, body: unknown, signal: AbortSignal) {
   } catch (error) {
     if (signal.aborted) throw error;
     throw new VoiceRequestError(
-      "The local AI server is unavailable. Start or restart npm run dev:ai, then retry. Your transcript is kept.",
+      `${feature} could not reach the AI service. Please try again shortly.`,
     );
   }
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new VoiceRequestError(
-      "Restart npm run dev:ai to load the Revi endpoints, then retry.",
+  // Hosted proxies may return HTML, empty bodies, or nested error objects.
+  // Read those failures before validating a successful response's JSON.
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const body =
+      data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+    const nested =
+      body.error && typeof body.error === "object"
+        ? (body.error as Record<string, unknown>)
+        : {};
+    const message = [body.message, nested.message].find(
+      (value): value is string => typeof value === "string" && !!value.trim(),
     );
+    const fallback =
+      response.status === 404 || response.status === 405
+        ? `${feature} is unavailable on this AI server. Update the deployed AI service and try again.`
+        : response.status === 413
+          ? "This upload is too large for the AI service. Try a smaller file."
+          : response.status === 401 || response.status === 403
+            ? `Sign in again before using ${feature}.`
+            : response.status === 429
+              ? "The AI service's request limit was reached. Please try again later."
+              : `${feature} failed (HTTP ${response.status}). Please try again shortly.`;
+    throw new VoiceRequestError(message ?? fallback);
   }
-  if (!response.ok)
+  if (!data || typeof data !== "object" || Array.isArray(data))
     throw new VoiceRequestError(
-      data.message ??
-        "Revi could not complete the request. Restart the AI server and retry.",
+      `${feature} received an invalid response from the AI service. Please try again.`,
     );
   return data;
 }
@@ -172,9 +189,7 @@ export async function transcribeRecording(
       audio: input.audio,
       language: input.language,
       title: input.title?.slice(0, 100),
-      keyTerms: (input.keyTerms ?? [])
-        .slice(0, 12)
-        .map((t) => t.slice(0, 200)),
+      keyTerms: (input.keyTerms ?? []).slice(0, 12).map((t) => t.slice(0, 200)),
     },
     AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
   );
@@ -253,7 +268,9 @@ export async function askAssistant(
     AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
   );
   if (!isAssistantReply(data.result))
-    throw new VoiceRequestError("Gemini returned an unusable answer. Please retry.");
+    throw new VoiceRequestError(
+      "Gemini returned an unusable answer. Please retry.",
+    );
   return data.result;
 }
 
@@ -266,7 +283,10 @@ export async function requestLearnPack(
     { consent: true, context },
     AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
   );
-  if (!isVoiceStudyPack(data.result) || data.result.practiceQuestions.length < 3)
+  if (
+    !isVoiceStudyPack(data.result) ||
+    data.result.practiceQuestions.length < 3
+  )
     throw new VoiceRequestError(
       "Gemini returned unusable learning material. Please retry.",
     );

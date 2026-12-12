@@ -1,4 +1,4 @@
-// HTTP contract smoke test for the Synapse API (CONTRACTS.md section 3).
+// HTTP contract smoke test for the ReCall API (CONTRACTS.md section 3).
 // Works against the local server, the fake-backed server, or the deployed API.
 //
 // From /backend:

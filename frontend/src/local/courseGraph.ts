@@ -2,7 +2,7 @@ import { MEMORY, nextReview } from "../../../shared/memory";
 import type { CourseIngestionResult } from "../../../shared/courseIngestion";
 import type { LocalConcept, Source, Workspace } from "./types";
 
-// Same 6,000-character window and 1,000-character lead as Synapse's excerptFor.
+// Same 6,000-character window and 1,000-character lead as ReCall's excerptFor.
 function excerptFor(text: string, label: string) {
   if (text.length <= 6000) return text;
   const needles = [label, label.replace(/\s*\(.*?\)\s*/g, " ").trim()].filter(

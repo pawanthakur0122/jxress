@@ -150,7 +150,7 @@ function RemoveCourseDialog({
   );
 }
 
-/** Uses Synapse's original hub-and-spoke canvas renderer with the ReCall workspace. */
+/** Uses ReCall's original hub-and-spoke canvas renderer with the ReCall workspace. */
 export function KnowledgeMap({ active = true }: { active?: boolean }) {
   const { data, error } = useWorkspace();
   const [params] = useSearchParams();
@@ -275,7 +275,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           </dd>
         </div>
       </dl>
-      <p className="synapse-concept-summary">{current.description}</p>
+      <p className="recall-concept-summary">{current.description}</p>
       {current.parentId && (
         <p className="help-text">
           Part of{" "}
@@ -315,7 +315,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           Quiz
         </Link>
       </div>
-      <details className="synapse-source-details">
+      <details className="recall-source-details">
         <summary>Source, review history & connections</summary>
         <p>
           {data.reviews.filter((r) => r.conceptId === current.id).length} review
@@ -365,7 +365,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
     </section>
   );
   return (
-    <div className="feature-page synapse-map">
+    <div className="feature-page recall-map">
       {removing !== null && (
         <RemoveCourseDialog
           data={data}
@@ -379,7 +379,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           }}
         />
       )}
-      <header className="synapse-map-heading">
+      <header className="recall-map-heading">
         <div>
           <h1>Knowledge Map</h1>
           <p>
@@ -393,8 +393,8 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           <InterfaceIcon name="upload" size={15} /> Upload course
         </Link>
       </header>
-      <div className="synapse-map-toolbar">
-        <label className="synapse-map-search">
+      <div className="recall-map-toolbar">
+        <label className="recall-map-search">
           <InterfaceIcon name="search" size={16} />
           <input
             aria-label="Find a concept"
@@ -483,7 +483,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
         </p>
       )}
       {filters && (
-        <section className="synapse-map-filters" aria-label="Map filters">
+        <section className="recall-map-filters" aria-label="Map filters">
           <label className="field">
             Examination
             <select
@@ -532,7 +532,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
         </p>
       )}
       {!graph.nodes.length ? (
-        <div className="synapse-map-empty">
+        <div className="recall-map-empty">
           <h2>No concepts match these filters.</h2>
           <button
             className="btn"
@@ -548,7 +548,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           </button>
         </div>
       ) : mode === "list" ? (
-        <div className="synapse-map-list-layout">
+        <div className="recall-map-list-layout">
           <div className="concept-list">
             {graph.nodes.map((c) => (
               <button
@@ -580,7 +580,7 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
         </div>
       ) : (
         <section
-          className="graph-stage synapse-graph-stage"
+          className="graph-stage recall-graph-stage"
           aria-label="Course concept map"
         >
           <GraphBoundary key={mode} onFallback={() => setMode("list")}>
@@ -603,11 +603,11 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
             )}
           </GraphBoundary>
           {mode === "3d" && popup && (
-            <aside className="synapse-three-popup">{popup}</aside>
+            <aside className="recall-three-popup">{popup}</aside>
           )}
           {!selected && (
             <aside
-              className="review-next synapse-review-next"
+              className="review-next recall-review-next"
               aria-label="Review next"
             >
               <h2>Review next</h2>
@@ -643,12 +643,12 @@ export function KnowledgeMap({ active = true }: { active?: boolean }) {
           />
         </section>
       )}
-      <p className="synapse-map-caption">
+      <p className="recall-map-caption">
         Drag to pan · scroll to zoom · select a concept for details. Colour =
         predicted retention, outline = assessed understanding, size =
         connections.
       </p>
-      <details className="map-accessible synapse-accessible">
+      <details className="map-accessible recall-accessible">
         <summary>Accessible concept selector</summary>
         <div className="capture-links">
           {graph.nodes.map((c) => (

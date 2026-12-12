@@ -1,4 +1,4 @@
-service: synapse
+service: recall
 frameworkVersion: "4"
 
 #
@@ -18,7 +18,7 @@ provider:
     GEMINI_MODEL: ${env:GEMINI_MODEL, 'gemini-flash-latest'}
     SUPERMEMORY_API_KEY: ${env:SUPERMEMORY_API_KEY}
     MONGODB_URI: ${env:MONGODB_URI}
-    MONGODB_DB: ${env:MONGODB_DB, 'synapse'}
+    MONGODB_DB: ${env:MONGODB_DB, 'recall'}
     TIGERDATA_URL: ${env:TIGERDATA_URL}
     UPLOADS_BUCKET: !Ref UploadsBucket
     INGEST_FUNCTION_NAME: ${self:service}-${self:provider.stage}-ingestCourse
@@ -29,8 +29,7 @@ provider:
   httpApi:
     cors:
       allowedOrigins:
-        - https://synapse-op.us
-        - https://www.synapse-op.us
+        - https://pawanthakur0122.github.io
         - https://d38jbixicgpgme.cloudfront.net
         - http://localhost:5173
       allowedHeaders:
@@ -196,8 +195,8 @@ resources:
               Priority: 1
         VerificationMessageTemplate:
           DefaultEmailOption: CONFIRM_WITH_CODE
-          EmailSubject: Your Synapse code
-          EmailMessage: "Your Synapse code is {####}. It expires in 24 hours. If you did not ask for it, ignore this email."
+          EmailSubject: Your ReCall code
+          EmailMessage: "Your ReCall code is {####}. It expires in 24 hours. If you did not ask for it, ignore this email."
         Policies:
           PasswordPolicy:
             MinimumLength: 8
@@ -238,8 +237,7 @@ resources:
           CorsRules:
             - AllowedMethods: [PUT]
               AllowedOrigins:
-                - https://synapse-op.us
-                - https://www.synapse-op.us
+                - https://pawanthakur0122.github.io
                 - https://d38jbixicgpgme.cloudfront.net
                 - http://localhost:5173
               AllowedHeaders: ["*"]
@@ -348,13 +346,13 @@ resources:
       Properties:
         DistributionConfig:
           Enabled: true
-          Comment: Synapse frontend (${self:provider.stage})
+          Comment: ReCall frontend (${self:provider.stage})
           DefaultRootObject: index.html
           HttpVersion: http2
           PriceClass: PriceClass_100
           Aliases: !If
             - HasSiteCert
-            - [synapse-op.us, www.synapse-op.us]
+            - ["${env:SITE_DOMAIN, ''}"]
             - !Ref AWS::NoValue
           ViewerCertificate: !If
             - HasSiteCert

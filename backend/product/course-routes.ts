@@ -44,7 +44,7 @@ export async function handleCourseRoutes(
         throw new HttpError(
           503,
           "aws_not_configured",
-          "The Synapse S3/Textract reader is not enabled. Configure INGEST_TEXT_PROVIDER=textract and its AWS settings first.",
+          "The ReCall S3/Textract reader is not enabled. Configure INGEST_TEXT_PROVIDER=textract and its AWS settings first.",
         );
       let body = "";
       for await (const chunk of req) {

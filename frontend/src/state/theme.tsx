@@ -27,7 +27,7 @@ interface ThemeCtx {
   palette: Palette;
 }
 
-const KEY = "synapse.theme";
+const KEY = "recall.theme";
 const Ctx = createContext<ThemeCtx | null>(null);
 
 const systemTheme = (): ThemeName =>

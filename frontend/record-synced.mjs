@@ -13,15 +13,16 @@ const timings = JSON.parse(readFileSync(join(ROOT, "demo/scenes/timings.json"), 
 const OUT = join(__dirname, "raw-synced");
 mkdirSync(OUT, { recursive: true });
 
-const EMAIL = "demo@synapse-op.us";
-const PASS = "Synapse-c2db99-Demo7";
-const BASE = "https://www.synapse-op.us";
+const EMAIL = process.env.DEMO_EMAIL;
+const PASS = process.env.DEMO_PASSWORD;
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5173";
+if (!EMAIL || !PASS) throw new Error("Set DEMO_EMAIL and DEMO_PASSWORD before recording.");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function forceDark(page) {
   await page.evaluate(() => {
     try {
-      localStorage.setItem("synapse.theme", "dark");
+      localStorage.setItem("recall.theme", "dark");
     } catch {}
     document.documentElement.setAttribute("data-theme", "dark");
   });
@@ -55,7 +56,7 @@ async function main() {
   const page = await context.newPage();
   await page.addInitScript(() => {
     try {
-      localStorage.setItem("synapse.theme", "dark");
+      localStorage.setItem("recall.theme", "dark");
     } catch {}
     document.documentElement.setAttribute("data-theme", "dark");
   });

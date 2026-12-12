@@ -20,7 +20,7 @@ const PROFILE_TIMEOUT_MS = 3000;
 const LOG_TIMEOUT_MS = 4000;
 const PROFILE_MAX_CHARS = 1500;
 const LINE_MAX_CHARS = 240;
-const NAMESPACE_PREFIX = "synapse-";
+const NAMESPACE_PREFIX = "recall-";
 const NAMESPACE_MAX_CHARS = 100; // API limit; allowed characters are [a-zA-Z0-9_:-]
 
 // Sent with every document; tells Supermemory's extractor what to learn from the events.
@@ -237,7 +237,7 @@ function apiKey(): string {
 }
 
 function eventMetadata(event: LearningEvent): Record<string, string | number | boolean> {
-  const meta: Record<string, string | number | boolean> = { source: "synapse" };
+  const meta: Record<string, string | number | boolean> = { source: "recall" };
   const set = (key: string, value: string | number | null) => {
     if (value !== null && value !== "") meta[key] = value;
   };

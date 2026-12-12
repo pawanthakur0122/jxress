@@ -78,7 +78,7 @@ try {
   const before = await store();
 
   await page.goto(base + "/app/map");
-  await page.locator(".synapse-map").waitFor();
+  await page.locator(".recall-map").waitFor();
   // With all courses showing, the dialog asks which course to remove.
   await page.getByRole("button", { name: "Remove course", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Remove a course" });

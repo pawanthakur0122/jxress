@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
-const artifacts = process.env.CAPTURE_UI ? "/tmp/recall-synapse-ui" : null;
+const artifacts = process.env.CAPTURE_UI ? "/tmp/recall-recall-ui" : null;
 if (artifacts) await mkdir(artifacts, { recursive: true });
 const base = process.env.BASE_URL;
 const browser = await chromium.launch({
@@ -359,12 +359,12 @@ try {
 
   await page.getByRole("button", { name: "Map", exact: true }).click();
   await page.locator(".graph-wrap canvas").waitFor();
-  await page.waitForFunction(() => window.__synapseGraph?.settled());
+  await page.waitForFunction(() => window.__recallGraph?.settled());
   await page.waitForTimeout(500); // Let the original renderer's 450ms fit animation finish.
   const beforeNavigation = await page.evaluate(() => {
     window.__mapCanvasBeforeNavigation =
       document.querySelector(".graph-wrap canvas");
-    return window.__synapseGraph.camera();
+    return window.__recallGraph.camera();
   });
   if (artifacts)
     await page.screenshot({
@@ -385,7 +385,7 @@ try {
     true,
   );
   assert.deepEqual(
-    await page.evaluate(() => window.__synapseGraph.camera()),
+    await page.evaluate(() => window.__recallGraph.camera()),
     beforeNavigation,
   );
   assert.equal(workspaceReads, readsBeforeNavigation);
@@ -529,7 +529,7 @@ try {
     );
     await page.goto(`${base}/app/map`);
     await page.locator(".graph-wrap canvas").waitFor();
-    await page.waitForFunction(() => window.__synapseGraph?.settled());
+    await page.waitForFunction(() => window.__recallGraph?.settled());
     await page.waitForTimeout(500);
     await page.screenshot({
       path: `${artifacts}/knowledge-map-mobile.png`,

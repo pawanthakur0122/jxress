@@ -18,7 +18,7 @@ mkdirSync(out, { recursive: true });
 const SITE = (process.env.SITE_URL ?? "http://localhost:5173").replace(/\/+$/, "");
 const SIGNUP = process.argv.includes("--signup");
 const EMAIL = process.env.EMAIL ?? (SIGNUP ? `e2e-${Date.now()}@example.com` : "demo@asu.edu");
-const PASSWORD = process.env.PASSWORD ?? "synapse-e2e-1234";
+const PASSWORD = process.env.PASSWORD ?? "recall-e2e-1234";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let passed = 0;
@@ -34,7 +34,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem("synapse.e2e", "1");
+    localStorage.setItem("recall.e2e", "1");
   } catch {}
 });
 const page = await ctx.newPage();
@@ -75,9 +75,9 @@ try {
 
     // pick a top-level concept from what the page itself loaded (test hook in GraphView)
     let target = null;
-    const ids = await page.evaluate(() => window.__synapseGraph?.ids?.() ?? []);
+    const ids = await page.evaluate(() => window.__recallGraph?.ids?.() ?? []);
     for (const id of ids) {
-      const c = await page.evaluate((i) => window.__synapseGraph?.coords(i), id);
+      const c = await page.evaluate((i) => window.__recallGraph?.coords(i), id);
       if (c && c.x > 60 && c.x < 1380 && c.y > 140 && c.y < 760) {
         target = { id, ...c };
         break;

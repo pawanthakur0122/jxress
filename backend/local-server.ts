@@ -154,6 +154,6 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`Synapse local API on http://localhost:${PORT} (CORS: ${ALLOWED_ORIGIN})`);
+  console.log(`ReCall local API on http://localhost:${PORT} (CORS: ${ALLOWED_ORIGIN})`);
   if (!process.env.INGEST_FUNCTION_NAME) console.log("INGEST_FUNCTION_NAME not set: ingest runs in-process.");
 });

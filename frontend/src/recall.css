@@ -107,53 +107,53 @@
   display: none !important;
 }
 
-/* The upload form follows Synapse's original layout, with the ReCall data adapter. */
-.feature-page.synapse-upload {
+/* The upload form follows ReCall's original layout, with the ReCall data adapter. */
+.feature-page.recall-upload {
   max-width: 640px;
   padding: 34px 20px 64px;
 }
-.synapse-upload h1 {
+.recall-upload h1 {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.synapse-upload .lede {
+.recall-upload .lede {
   margin-top: 6px;
   font-size: 15px;
 }
-.synapse-upload .upload-form {
+.recall-upload .upload-form {
   display: grid;
   gap: 16px;
   margin-top: 24px;
 }
-.synapse-upload .field {
+.recall-upload .field {
   gap: 7px;
   font-size: 14px;
 }
-.synapse-upload .field > input {
+.recall-upload .field > input {
   border-radius: 8px;
   padding: 10px 12px;
   background: var(--surface);
 }
-.synapse-upload .optional {
+.recall-upload .optional {
   font-weight: 400;
   color: var(--ink-2);
 }
-.synapse-upload .field-hint {
+.recall-upload .field-hint {
   color: var(--ink-2);
   font-size: 13px;
   line-height: 1.5;
 }
-.synapse-upload .chips {
+.recall-upload .chips {
   margin-top: 0;
   gap: 6px;
 }
-.synapse-upload .chip {
+.recall-upload .chip {
   border-radius: 20px;
   font-size: 13px;
   padding: 5px 12px;
 }
-.synapse-upload .dropzone {
+.recall-upload .dropzone {
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -165,47 +165,47 @@
   text-align: center;
   cursor: pointer;
 }
-.synapse-upload .dropzone:hover,
-.synapse-upload .dropzone.is-dragging {
+.recall-upload .dropzone:hover,
+.recall-upload .dropzone.is-dragging {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.synapse-upload .dropzone.is-disabled {
+.recall-upload .dropzone.is-disabled {
   opacity: 0.6;
   cursor: default;
 }
-.synapse-upload .folder {
+.recall-upload .folder {
   color: var(--accent);
 }
-.synapse-upload .dz-main {
+.recall-upload .dz-main {
   font-size: 16px;
   font-weight: 650;
   margin: 4px 0 0;
 }
-.synapse-upload .dz-sub {
+.recall-upload .dz-sub {
   font-size: 13px;
   color: var(--muted);
   margin: 0 0 8px;
 }
-.synapse-upload .btn {
+.recall-upload .btn {
   border-radius: 8px;
 }
-.synapse-upload .file-list li {
+.recall-upload .file-list li {
   padding: 7px 8px 7px 12px;
   border: 1px solid var(--hairline);
   border-radius: 9px;
   font-size: 14px;
 }
-.synapse-upload .file-list li > span:not(.file-name) {
+.recall-upload .file-list li > span:not(.file-name) {
   color: var(--muted);
   font-size: 13px;
 }
-.synapse-upload .btn-large {
+.recall-upload .btn-large {
   justify-self: start;
   padding: 13px 22px;
   font-size: 15px;
 }
-.synapse-upload .processing {
+.recall-upload .processing {
   margin-top: 28px;
   border: 1px solid var(--hairline);
   border-radius: 16px;
@@ -216,50 +216,50 @@
   gap: 12px;
   text-align: center;
 }
-.synapse-upload .processing h2 {
+.recall-upload .processing h2 {
   font-size: 18px;
   color: var(--ink);
 }
-.synapse-manual-link {
+.recall-manual-link {
   margin: 20px 0;
   font-size: 13px;
 }
 
-/* Hub-and-spoke map and compact controls adapted from Synapse's Home page. */
-.feature-page.synapse-map {
+/* Hub-and-spoke map and compact controls adapted from ReCall's Home page. */
+.feature-page.recall-map {
   max-width: none;
   padding: 26px 26px 32px;
 }
-.synapse-map-heading {
+.recall-map-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
 }
-.synapse-map-heading h1 {
+.recall-map-heading h1 {
   font-size: 24px;
   font-weight: 650;
   letter-spacing: -0.025em;
 }
-.synapse-map-heading p {
+.recall-map-heading p {
   margin: 4px 0 0;
   font-size: 13px;
   color: var(--ink-2);
 }
-.synapse-map .btn {
+.recall-map .btn {
   border-radius: 8px;
   font-size: 13px;
   gap: 7px;
 }
-.synapse-map-toolbar {
+.recall-map-toolbar {
   display: flex;
   gap: 9px;
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
-.synapse-map-search {
+.recall-map-search {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -272,7 +272,7 @@
   background: var(--surface);
   color: var(--muted);
 }
-.synapse-map-search input {
+.recall-map-search input {
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -282,35 +282,35 @@
   box-shadow: none;
   font-size: 13px;
 }
-.synapse-map-search:focus-within {
+.recall-map-search:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.synapse-map-search input:focus-visible {
+.recall-map-search input:focus-visible {
   outline: none;
 }
-.synapse-map .course-filter {
+.recall-map .course-filter {
   min-width: 0;
 }
-.synapse-map .course-filter select {
+.recall-map .course-filter select {
   max-width: 215px;
   padding: 8px 30px 8px 12px;
   border-radius: 8px;
   box-shadow: none;
   font-size: 13px;
 }
-.synapse-map .segmented {
+.recall-map .segmented {
   margin-left: auto;
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.synapse-map .segmented button {
+.recall-map .segmented button {
   padding: 6px 11px;
   font-size: 13px;
   border-radius: 5px;
 }
-.synapse-map-filters {
+.recall-map-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
@@ -321,15 +321,15 @@
   margin-bottom: 14px;
   background: var(--surface);
 }
-.synapse-map-filters .field {
+.recall-map-filters .field {
   min-width: 160px;
   font-size: 12px;
 }
-.synapse-map-filters .check-line {
+.recall-map-filters .check-line {
   padding-bottom: 8px;
   font-size: 13px;
 }
-.synapse-map .synapse-graph-stage {
+.recall-map .recall-graph-stage {
   position: relative;
   height: clamp(500px, calc(100dvh - 205px), 940px);
   min-height: 500px;
@@ -340,11 +340,11 @@
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-.synapse-map .graph-wrap {
+.recall-map .graph-wrap {
   position: absolute;
   inset: 0;
 }
-.synapse-map .synapse-fit-map {
+.recall-map .recall-fit-map {
   position: absolute;
   right: 12px;
   bottom: 12px;
@@ -353,7 +353,7 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
-.synapse-map .synapse-review-next {
+.recall-map .recall-review-next {
   position: absolute;
   top: 14px;
   left: 14px;
@@ -366,37 +366,37 @@
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
 }
-.synapse-map .synapse-review-next h2 {
+.recall-map .recall-review-next h2 {
   font-size: 12px;
   font-weight: 650;
   color: var(--ink);
   letter-spacing: 0;
   margin: 0 0 7px;
 }
-.synapse-map .synapse-review-next ol {
+.recall-map .recall-review-next ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.synapse-map .synapse-review-next li {
+.recall-map .recall-review-next li {
   border-top: 1px solid var(--hairline);
 }
-.synapse-map .synapse-review-next li:first-child {
+.recall-map .recall-review-next li:first-child {
   border: 0;
 }
-.synapse-map .synapse-review-next .review-row {
+.recall-map .recall-review-next .review-row {
   padding: 8px 0;
   gap: 9px;
   width: 100%;
 }
-.synapse-map .synapse-review-next .review-label {
+.recall-map .recall-review-next .review-label {
   font-size: 12px;
 }
-.synapse-map .synapse-review-next .review-meta {
+.recall-map .recall-review-next .review-meta {
   font-size: 10px;
   margin-top: 2px;
 }
-.synapse-map .legend {
+.recall-map .legend {
   position: absolute;
   left: 12px;
   bottom: 12px;
@@ -408,20 +408,20 @@
   font-size: 12px;
   max-width: calc(100% - 120px);
 }
-.synapse-map .legend-toggle {
+.recall-map .legend-toggle {
   font-size: 12px;
   padding: 9px 12px;
 }
-.synapse-map .legend-body {
+.recall-map .legend-body {
   padding: 0 12px 12px;
 }
-.synapse-map .graph-popup {
+.recall-map .graph-popup {
   width: 340px;
   max-height: calc(100% - 18px);
   overflow: auto;
   border-radius: 14px;
 }
-.synapse-map .popup {
+.recall-map .popup {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px;
@@ -429,35 +429,35 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.synapse-map .popup-title h2 {
+.recall-map .popup-title h2 {
   font-size: 16px;
   color: var(--ink);
   line-height: 1.35;
 }
-.synapse-map .popup-title p {
+.recall-map .popup-title p {
   font-size: 11px;
 }
-.synapse-map .stats {
+.recall-map .stats {
   gap: 12px;
 }
-.synapse-map .stats dt {
+.recall-map .stats dt {
   font-size: 10px;
 }
-.synapse-map .stats dd {
+.recall-map .stats dd {
   font-size: 17px;
 }
-.synapse-map .synapse-concept-summary {
+.recall-map .recall-concept-summary {
   font-size: 13px;
   line-height: 1.6;
 }
-.synapse-source-details {
+.recall-source-details {
   font-size: 12px;
 }
-.synapse-source-details summary {
+.recall-source-details summary {
   cursor: pointer;
   font-weight: 550;
 }
-.synapse-source-details blockquote {
+.recall-source-details blockquote {
   margin: 12px 0;
   padding-left: 10px;
   border-left: 2px solid var(--hairline);
@@ -466,65 +466,65 @@
   font-size: 12px;
   color: var(--ink-2);
 }
-.synapse-source-details .text-button {
+.recall-source-details .text-button {
   display: block;
   margin: 6px 0;
 }
-.synapse-map-list-layout {
+.recall-map-list-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 340px);
   align-items: start;
   gap: 18px;
 }
-.synapse-map-list-layout:not(:has(aside)) {
+.recall-map-list-layout:not(:has(aside)) {
   grid-template-columns: 1fr;
 }
-.synapse-map .concept-row {
+.recall-map .concept-row {
   display: flex;
   gap: 12px;
   align-items: center;
   padding: 16px 12px;
 }
-.synapse-map .concept-row > span:first-of-type {
+.recall-map .concept-row > span:first-of-type {
   flex: 1;
   min-width: 0;
 }
-.synapse-map .concept-row strong,
-.synapse-map .concept-row small {
+.recall-map .concept-row strong,
+.recall-map .concept-row small {
   overflow-wrap: anywhere;
 }
-.synapse-map .concept-row > span:not(:first-of-type) {
+.recall-map .concept-row > span:not(:first-of-type) {
   font-size: 12px;
   color: var(--ink-2);
 }
-.synapse-map .concept-row.is-selected {
+.recall-map .concept-row.is-selected {
   background: var(--accent-soft);
 }
-.synapse-map-empty {
+.recall-map-empty {
   padding: 80px 20px;
   text-align: center;
   border: 1px solid var(--hairline);
   border-radius: 14px;
 }
-.synapse-map-empty h2 {
+.recall-map-empty h2 {
   margin-bottom: 20px;
 }
-.synapse-map-caption {
+.recall-map-caption {
   margin: 10px 0;
   font-size: 11px;
   color: var(--ink-2);
 }
-.synapse-accessible {
+.recall-accessible {
   font-size: 12px;
   margin: 14px 0 0;
 }
-.synapse-accessible summary {
+.recall-accessible summary {
   cursor: pointer;
 }
-.synapse-accessible .capture-links {
+.recall-accessible .capture-links {
   padding-top: 12px;
 }
-.synapse-three-popup {
+.recall-three-popup {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -535,71 +535,71 @@
 }
 
 @media (max-width: 1000px) {
-  .synapse-map .synapse-review-next {
+  .recall-map .recall-review-next {
     width: 190px;
   }
-  .synapse-map .course-filter select {
+  .recall-map .course-filter select {
     max-width: 180px;
   }
 }
 @media (max-width: 760px) {
-  .feature-page.synapse-map {
+  .feature-page.recall-map {
     padding: 18px 14px 100px;
   }
-  .synapse-map-heading {
+  .recall-map-heading {
     align-items: flex-start;
     gap: 10px;
   }
-  .synapse-map-heading h1 {
+  .recall-map-heading h1 {
     font-size: 22px;
   }
-  .synapse-map-heading p {
+  .recall-map-heading p {
     max-width: 235px;
     font-size: 11px;
   }
-  .synapse-map-heading > .btn {
+  .recall-map-heading > .btn {
     font-size: 11px;
     padding: 9px 10px;
   }
-  .synapse-map-toolbar {
+  .recall-map-toolbar {
     gap: 8px;
   }
-  .synapse-map-search {
+  .recall-map-search {
     max-width: none;
     flex-basis: 100%;
   }
-  .synapse-map .course-filter {
+  .recall-map .course-filter {
     flex: 1;
   }
-  .synapse-map .course-filter select {
+  .recall-map .course-filter select {
     width: 100%;
     max-width: none;
     font-size: 12px;
   }
-  .synapse-map .synapse-graph-stage {
+  .recall-map .recall-graph-stage {
     height: 66dvh;
     min-height: 440px;
   }
-  .synapse-map .synapse-review-next {
+  .recall-map .recall-review-next {
     display: none;
   }
-  .synapse-map-list-layout {
+  .recall-map-list-layout {
     grid-template-columns: 1fr;
   }
-  .synapse-map .concept-row {
+  .recall-map .concept-row {
     flex-wrap: wrap;
     padding: 14px 8px;
   }
-  .synapse-map .concept-row > span:not(:first-of-type) {
+  .recall-map .concept-row > span:not(:first-of-type) {
     font-size: 10px;
   }
-  .synapse-map .graph-popup {
+  .recall-map .graph-popup {
     max-height: 62%;
   }
-  .feature-page.synapse-upload {
+  .feature-page.recall-upload {
     padding: 26px 18px 120px;
   }
-  .synapse-upload .dropzone {
+  .recall-upload .dropzone {
     min-height: 215px;
     padding: 28px 16px;
   }
@@ -607,8 +607,8 @@
 
 /* Override the workspace's general form controls inside the compact search. */
 .device-shell
-  .synapse-map
-  .synapse-map-search
+  .recall-map
+  .recall-map-search
   input:not([type="checkbox"]):not([type="radio"]) {
   border: 0;
   border-radius: 0;
@@ -618,21 +618,21 @@
   font-size: 13px;
   line-height: 1.7;
 }
-.device-shell .synapse-upload .field > input {
+.device-shell .recall-upload .field > input {
   border-radius: 8px;
   padding: 10px 12px;
   background: var(--surface);
 }
 @media (max-width: 760px) {
-  .synapse-map .course-filter {
+  .recall-map .course-filter {
     flex: 1 1 calc(50% - 9px);
   }
-  .synapse-map .synapse-graph-stage {
+  .recall-map .recall-graph-stage {
     height: max(340px, calc(100dvh - 430px));
     min-height: 340px;
   }
   .device-shell:has(.workspace-map-route:not([hidden])) .mobile-capture,
-  .device-shell:has(.synapse-upload) .mobile-capture {
+  .device-shell:has(.recall-upload) .mobile-capture {
     display: none;
   }
 }

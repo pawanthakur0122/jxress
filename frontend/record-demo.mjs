@@ -1,5 +1,5 @@
 /**
- * Screen-record Synapse for JFF Future of Work demo.
+ * Screen-record ReCall for JFF Future of Work demo.
  * Always dark theme. Smooth paced transitions for HeyGen VO (~2–3 min).
  */
 import { chromium } from "playwright";
@@ -11,16 +11,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, "raw");
 mkdirSync(OUT, { recursive: true });
 
-const EMAIL = "demo@synapse-op.us";
-const PASS = "Synapse-c2db99-Demo7";
-const BASE = "https://www.synapse-op.us";
+const EMAIL = process.env.DEMO_EMAIL;
+const PASS = process.env.DEMO_PASSWORD;
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5173";
+if (!EMAIL || !PASS) throw new Error("Set DEMO_EMAIL and DEMO_PASSWORD before recording.");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function forceDark(page) {
   await page.evaluate(() => {
     try {
-      localStorage.setItem("synapse.theme", "dark");
+      localStorage.setItem("recall.theme", "dark");
     } catch {}
     document.documentElement.setAttribute("data-theme", "dark");
   });
@@ -48,7 +49,7 @@ async function main() {
   // Seed dark before first paint where possible
   await page.addInitScript(() => {
     try {
-      localStorage.setItem("synapse.theme", "dark");
+      localStorage.setItem("recall.theme", "dark");
     } catch {}
     document.documentElement.setAttribute("data-theme", "dark");
   });

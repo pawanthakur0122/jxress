@@ -143,7 +143,7 @@ export function CourseUpload() {
     (c) => c.status === "processing" && data.courseImports?.[c.id]?.jobId,
   );
   return (
-    <div className="feature-page page narrow course-upload-page synapse-upload">
+    <div className="feature-page page narrow course-upload-page recall-upload">
       <h1>Upload a course</h1>
       {!data.courses.length && (
         <p className="lede">
@@ -324,7 +324,7 @@ export function CourseUpload() {
         </form>
       )}
       {!busy && (
-        <p className="synapse-manual-link">
+        <p className="recall-manual-link">
           <Link to="/app/notes">
             Paste notes or add concepts manually instead
           </Link>

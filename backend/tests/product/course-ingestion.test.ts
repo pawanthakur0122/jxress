@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("Synapse processing orchestration", () => {
+describe("ReCall processing orchestration", () => {
   it("combines sources in order, reuses extraction and tags only top-level labels", async () => {
     const calls = steps();
     const progress: string[] = [];

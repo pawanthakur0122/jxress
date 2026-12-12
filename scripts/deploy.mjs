@@ -1,4 +1,4 @@
-// Deploys Synapse: backend stack (Serverless Framework), then the frontend to S3 + CloudFront.
+// Deploys ReCall: backend stack (Serverless Framework), then the frontend to S3 + CloudFront.
 //
 // Run from the repo root:
 //   node --env-file=.env scripts/deploy.mjs                 full deploy
@@ -6,7 +6,7 @@
 //   node --env-file=.env scripts/deploy.mjs --frontend-only
 //
 // Secrets come from the environment (loaded by --env-file) and are never printed.
-// Set SITE_CERT_ARN (ACM certificate in us-east-1) to attach the custom domain.
+// Set SITE_CERT_ARN (ACM certificate in us-east-1) and SITE_DOMAIN to attach a custom domain.
 
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REGION = "us-east-2";
 const STAGE = "dev";
-const STACK = `synapse-${STAGE}`;
+const STACK = `recall-${STAGE}`;
 const args = new Set(process.argv.slice(2));
 const doBackend = !args.has("--frontend-only");
 const doFrontend = !args.has("--backend-only");
@@ -87,5 +87,5 @@ if (doFrontend) {
 console.log("\n== Done ==");
 console.log(`API:            ${outputs.HttpApiUrl}`);
 console.log(`Site (always):  https://${outputs.SiteDistributionDomain}`);
-if (process.env.SITE_CERT_ARN) console.log("Site (custom):  https://synapse-op.us  and  https://www.synapse-op.us");
+if (process.env.SITE_CERT_ARN && process.env.SITE_DOMAIN) console.log(`Site (custom): https://${process.env.SITE_DOMAIN}`);
 console.log(`User pool:      ${outputs.UserPoolId}   client: ${outputs.UserPoolClientId}`);

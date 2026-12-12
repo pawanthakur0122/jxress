@@ -1,7 +1,7 @@
 // Fixture-mode auth: accepts any email and password. Nothing leaves the browser.
 import { AuthError, type AuthClient, type Session } from "./types";
 
-const KEY = "synapse.mockSession";
+const KEY = "recall.mockSession";
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function read(): Session | null {

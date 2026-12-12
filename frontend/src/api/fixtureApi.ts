@@ -95,8 +95,8 @@ const SEED_SEMESTER: Record<string, string> = { cse471: "Fall 2026", cse475: "Sp
 // The fixtures' retention values were computed as of this instant. Timestamps are
 // shifted so the same values hold when the session starts, then decay in real time.
 const FIXTURE_NOW = Date.parse("2026-11-15T06:00:00Z");
-const START_KEY = "synapse.fixture";
-const DB_KEY = "synapse.fixture.db";
+const START_KEY = "recall.fixture";
+const DB_KEY = "recall.fixture.db";
 const PROCESSING_MS = 5200;
 
 // Seeded quiz history so the anomaly badge and urgency order have something to show.

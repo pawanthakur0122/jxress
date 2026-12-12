@@ -1,5 +1,5 @@
-// The Gemini prompt, JSON repair, retry, skills and comparison code is reused
-// unchanged from Synapse commit 8b8b85846e634affccbc92456e6fd78032fc4358.
+// Course processing shares the Gemini prompts, JSON repair, retries,
+// skills tagging and comparison helpers with the upload pipeline.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { extractConcepts } from "../lambda/lib/gemini/extract";
@@ -79,7 +79,7 @@ export function ingestionConfiguration() {
     return {
       ready: false,
       message:
-        "Synapse AWS mode needs UPLOADS_BUCKET, AWS_REGION and AWS credentials. Or use INGEST_TEXT_PROVIDER=browser for local PDF/OCR reading.",
+        "ReCall AWS mode needs UPLOADS_BUCKET, AWS_REGION and AWS credentials. Or use INGEST_TEXT_PROVIDER=browser for local PDF/OCR reading.",
     };
   return {
     ready: true,
@@ -89,13 +89,13 @@ export function ingestionConfiguration() {
   };
 }
 
-export const synapseSteps = { extractConcepts, tagSkills, compareCourses };
-type Steps = typeof synapseSteps & { extractText?: typeof extractText };
+export const recallSteps = { extractConcepts, tagSkills, compareCourses };
+type Steps = typeof recallSteps & { extractText?: typeof extractText };
 
 export async function processCourse(
   input: CourseIngestionInput,
   progress: (stage: string) => void,
-  steps: Steps = synapseSteps,
+  steps: Steps = recallSteps,
   now = Date.now,
 ): Promise<CourseIngestionResult> {
   const started = now();
@@ -189,7 +189,7 @@ export class CourseIngestionJobs {
     { owner: string; at: number; fingerprint: string; job: CourseIngestionJob }
   >();
   private usage = new Map<string, number>();
-  constructor(private steps: Steps = synapseSteps) {}
+  constructor(private steps: Steps = recallSteps) {}
   start(owner: string, input: CourseIngestionInput): CourseIngestionJob {
     const config = ingestionConfiguration();
     if (!config.ready)

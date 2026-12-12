@@ -25,16 +25,16 @@ try {
     [],
     "landing accessibility",
   );
-  assert.doesNotMatch(
+  assert.match(
     await page.locator("body").innerText(),
-    /synapse|ojas patil/i,
-    "landing shows no Synapse credit",
+    /Built by ReCall/i,
+    "landing shows the ReCall credit",
   );
   await page
     .getByRole("button", { name: "Explore interactive demo", exact: true })
     .click();
   await page.waitForURL("**/app/home");
-  await page.locator(".home-stats").waitFor();
+  await page.locator(".home-focus").waitFor();
   for (const route of [
     "/app/home",
     "/app/map",
@@ -66,10 +66,10 @@ try {
       [],
       route + " accessibility",
     );
-    assert.doesNotMatch(
+    assert.match(
       await page.locator("body").innerText(),
-      /synapse|ojas patil/i,
-      route + " shows no Synapse credit",
+      /Built by ReCall/i,
+      route + " shows the ReCall credit",
     );
   }
   await page.goto(base + "/app/map");

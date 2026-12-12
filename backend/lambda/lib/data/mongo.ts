@@ -105,7 +105,7 @@ async function connect(): Promise<Collections> {
     maxPoolSize: 5,
   });
   await client.connect();
-  const db = client.db(process.env.MONGODB_DB ?? "synapse");
+  const db = client.db(process.env.MONGODB_DB ?? "recall");
   const c: Collections = {
     db,
     courses: db.collection<CourseDoc>("courses"),
