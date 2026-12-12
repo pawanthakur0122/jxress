@@ -34,9 +34,9 @@ export function Landing() {
       <main>
         <section className="reference-hero">
           <h1>
-            Know what you’ll still
+            Know what you will forget
             <br />
-            remember on exam day.
+            before you forget it.
           </h1>
           <p>Learn once. Remember when it matters.</p>
           <div className="reference-hero-actions">
